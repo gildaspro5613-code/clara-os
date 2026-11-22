@@ -1,0 +1,26 @@
+✔ common durable gate: six Live and three OS pairs respect both envelopes and the absolute total (69.339598ms)
+✔ installed SDK counts exactly the input sent and the acknowledged reservation precedes both emissions (6.823618ms)
+✔ concurrent instances cannot reserve or emit twice; fresh instance rejects the completed replay (2.515955ms)
+✔ lost SQL reservation acknowledgement preserves ownership and prevents any count or provider request (1.573426ms)
+✔ lost claim acknowledgement never clears or steals an uncertain owner (1.206702ms)
+✔ a failed persistence before reservation refuses the network and never falls back to a local file (0.930221ms)
+✔ a missing policy row cannot initialize or reset itself (0.277142ms)
+✔ initialization is explicit, unique and never overwrites a prior authorization (1.155906ms)
+✔ expired policy and corrupt policy/ledger/counter refuse before any emission (2.53969ms)
+✔ foreign scope, another job for the same turn and OS misuse of Production output refuse (2.758765ms)
+✔ an incomplete provider result closes the common run across channels without releasing money (1.833262ms)
+✔ installed SDK retries re-enter the closed gate and cannot cause another provider attempt (1305.664972ms)
+✔ counter overflow never reaches generation; a lost counter response never permits a retry (3.825066ms)
+✔ network ambiguity closes the run before another instance can emit (2.534529ms)
+✔ an interrupted instance pins its SQL owner: no automatic lease expiration or takeover (0.689245ms)
+✔ stale CAS snapshot cannot acquire the row after another instance completed (1.99749ms)
+✔ a failed release acknowledgement remains blocked, rather than reporting a reusable budget (2.634918ms)
+✔ native OS scope includes authenticated identity/project/session but never the authentication digest (0.546763ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1820.656865

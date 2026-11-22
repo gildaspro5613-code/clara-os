@@ -11,6 +11,7 @@ import { assertRecetteExternalExecutionBlocked } from "@/lib/recette/external-ex
  */
 
 import OpenAI from "openai";
+import {openAIReceptionOptions} from "@/lib/recette/openai-reception-budget";
 
 import { OpenAIResponsesContext } from "./openai-responses-context";
 import { OpenAIResponsesResult } from "./openai-responses-result";
@@ -33,8 +34,10 @@ export class OpenAIResponsesEngine {
 
     try {
 
+      const reception = openAIReceptionOptions(context.outputProfile);
       const client = new OpenAI({
         apiKey: process.env.OPENAI_API_KEY,
+        ...reception,
         ...((context.outputProfile === "conversation" || context.outputProfile === "live_production") ? {timeout:60_000,maxRetries:0} : {}),
       });
 
@@ -55,6 +58,7 @@ export class OpenAIResponsesEngine {
       const response = await client.responses.create({
 
         model: context.model ?? "gpt-5.5",
+        ...(reception.fetch ? {service_tier:"default" as const} : {}),
 
         ...(context.previousResponseId
           ? {

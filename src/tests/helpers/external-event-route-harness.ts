@@ -7,7 +7,8 @@ import { DocumentRetryAuthorizationError, documentOperations, operationScopeKey,
 
 export function routeHarness(failDispatch = false, store = documentOperations, failSession = false,
   generate?: () => Promise<{ success: boolean; content: string; responseStatus?: "completed" | "incomplete" | "failed" | "other"; incompleteReason?: "max_output_tokens" | "content_filter" | "other"; failureCategory?: "provider_timeout" | "provider_auth" | "provider_rate_limit"; providerHttpStatus?: number; outputTokens?: number }>, compose?: (...args:Parameters<typeof import("@/lib/brain/response-composer").composeClaraResponseWithProposal>) => Promise<string | import("@/lib/brain/response-composer").ComposedClaraResponse>,
-  sourceFactory?: (event:Record<string,unknown>)=>Promise<unknown[]>) {
+  sourceFactory?: (event:Record<string,unknown>)=>Promise<unknown[]>,
+  loadCanonicalSession?: (key:string)=>Promise<Record<string,unknown>>) {
   const metrics = { documentAnalyses: 0 };
   const products = new Map([
     ["clara-live", { productId: "clara-live", workspaceId: "os-workspace", token: "test-credential", capabilities: [] }],
@@ -22,10 +23,10 @@ export function routeHarness(failDispatch = false, store = documentOperations, f
     "next/server": { NextResponse: Response },
     "@/lib/external-capabilities/config": { ExternalProductConfigurationError,
       authenticateExternalProduct: (id: string | null, auth: string | null) => authenticateExternalProduct(id, auth, products) },
-    "@/lib/core/clara": { Clara: class { constructor(_key: string, workspace: string) { workspaces.push(workspace); } } },
+    "@/lib/core/clara": { Clara: class { constructor(public key: string, workspace: string) { workspaces.push(workspace); } } },
     "@/lib/core/event-bus": { dispatchEvent: async (_clara: unknown, event: Record<string, unknown>) => {
       if (failDispatch) throw new Error("confidential-downstream-error");
-      received.push(event); return { conversation: [], sources: sourceFactory ? await sourceFactory(event) : [], state: "WORKING" };
+      received.push(event); return { conversation: [], ...(loadCanonicalSession?await loadCanonicalSession((_clara as {key:string}).key):{}), sources: sourceFactory ? await sourceFactory(event) : [], state: "WORKING" };
     } },
     "@/lib/brain/response-composer": { composeClaraResponseWithProposal: async (...args:Parameters<typeof import("@/lib/brain/response-composer").composeClaraResponseWithProposal>) => {
       const composed=compose ? await compose(...args) : "Contract accepted.";

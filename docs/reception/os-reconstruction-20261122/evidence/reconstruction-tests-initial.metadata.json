@@ -1,0 +1,5 @@
+{
+  "raw_log_sha256": "b790b74b7fd785b7f0d2510dcc4e58b91ce37f22cc13331ec67224f559116dda",
+  "archive_sha256": "8d51dd73c18df924bd43e99090843f9ead16e3d3f71f68d5d8a181fba6938749",
+  "reason": "Lossless compression preserves raw initial failures without whitespace normalization."
+}

@@ -1,0 +1,30 @@
+✔ real engine + installed SDK: final full input counted, fsynced reservation, exact request sent (40.762053ms)
+✔ unreceived policy refuses before any network: {"authorized":false} (2.057785ms)
+✔ unreceived policy refuses before any network: {"tariffVerified":false} (1.551653ms)
+✔ unreceived policy refuses before any network: {"expiresAt":"2000-01-01"} (1.074685ms)
+✔ unreceived policy refuses before any network: {"model":"unknown"} (1.385807ms)
+✔ unreceived policy refuses before any network: {"ceilingMicroUsd":4000000} (0.952754ms)
+✔ unplanned generation refuses before any network: {"model":"gpt-5.5-pro"} (1.228083ms)
+✔ unplanned generation refuses before any network: {"tools":[{"type":"function","name":"tool","description":"forbidden","parameters":{}}]} (0.995428ms)
+✔ unplanned generation refuses before any network: {"previousResponseId":"resp_not_countable"} (1.334171ms)
+✔ unplanned generation refuses before any network: {"outputProfile":"document_analysis"} (1322.551875ms)
+✔ real SDK retry after 503 is blocked at transport, reserves once and closes persistently (1396.939311ms)
+✔ timeout or lost connection never releases the maximum reservation (3.404013ms)
+✔ input too large and incomplete result are rejected; no usable partial reply (1.532465ms)
+✔ provider partial output never becomes a successful engine result (2.253785ms)
+✔ six scoped pairs preserve actual 5200-token Production output; thirteenth generation is refused (21.243837ms)
+✔ foreign project/session scope and unbound engine call refuse before network (1.336485ms)
+✔ missing or altered ledger never resets the budget (2.225834ms)
+✔ partial reception activation refuses before SDK emission: CLARA_OPENAI_RECEPTION_POLICY (0.857684ms)
+✔ partial reception activation refuses before SDK emission: CLARA_OPENAI_RECEPTION_RUN_ID (0.449627ms)
+✔ second process sees completed reservation and cannot replay it (184.023413ms)
+✔ concurrent attempts cannot reserve or submit the same turn twice (2.388556ms)
+✔ SIGKILL during provider emission preserves reservation and blocks restart without replay (163.699302ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3786.437972

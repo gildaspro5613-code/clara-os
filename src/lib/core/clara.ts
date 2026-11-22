@@ -12,7 +12,7 @@ import {nativeContext} from "@/lib/native/scoped-context";
  */
 
 import { sameConversationScope } from "./conversation-context";
-import { isLiveAdvice } from "@/lib/brain/live-project-context";
+import { isLiveAdvice, isLiveProposalDraft } from "@/lib/brain/live-project-context";
 import { Event } from "@/types";
 import { EventType } from "@/types/event";
 
@@ -149,7 +149,7 @@ export class Clara {
     let autonomousTasksExecuted = 0;
 
     while (
-      this.session.mission && missionMutationRequested(event) && !isLiveAdvice(event) &&
+      this.session.mission && missionMutationRequested(event) && !isLiveAdvice(event) && !isLiveProposalDraft(event) &&
       autonomousTasksExecuted < MAX_AUTONOMOUS_TASKS_PER_EVENT
     ) {
       const nextPendingTask = this.session.mission.tasks.find(

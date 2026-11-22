@@ -1,0 +1,32 @@
+{
+  "verdict": "PASS_STATIC_COMPATIBILITY",
+  "live_sha": "15e875acaab39c8fdc7f93943cb192b9adff623f",
+  "proposal_kinds": [
+    "canonical_stage_operation",
+    "canonical_stage_placement",
+    "equipment_assignment",
+    "light_design_command",
+    "light_programme",
+    "preparation_fact",
+    "worksheet_update"
+  ],
+  "patch_commands": [
+    "BIND_GDTF_PROFILE",
+    "CHANGE_FIXTURE_MODE",
+    "ASSIGN_DMX_PATCH",
+    "REMOVE_DMX_PATCH",
+    "SELECT_VARIANT"
+  ],
+  "checks": [
+    "7 action discriminators",
+    "schema version",
+    "rotation convention",
+    "5 allowed native patch commands"
+  ],
+  "runtime_exercised": false,
+  "limits": "No new bilateral HTTP/store/provider test; existing native runtime receipt is reused.",
+  "live_git_blobs": {
+    "clara_business_proposals.py": "6e096d6d3f1e01630d9fab39bb29836749b2bfdf",
+    "clara_native_proposals.py": "3987262bfaa6c848669cc4baf705181a680b873e"
+  }
+}

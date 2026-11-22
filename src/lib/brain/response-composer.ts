@@ -29,11 +29,13 @@ import { safeResponseLocale } from "@/i18n/response-language";
 import { responseGeneration, generationNotice, type ResponseGeneration } from "./response-generation";
 import { object } from "./live-project-context";
 import {liveProductionEvidence, prepareLiveProductionEvidence, withLiveProductionCoverage, LIVE_EVIDENCE_ENCODING_INSTRUCTION} from "./live-production-evidence";
+import {extractLiveBusinessProposals,liveBusinessProposalInstructions,validLiveProposalContext,type LiveBusinessEnvelope,type LiveProposalContext} from "./live-business-proposals";
 import type { LiveProductionScope } from "./live-production-proposal-guard";
 
 export interface ComposedClaraResponse {
   content: string;
   physicalAction?: ConversationalPhysicalActionDraft;
+  liveProposals?: LiveBusinessEnvelope;
   generation: ResponseGeneration;
 }
 
@@ -121,6 +123,7 @@ export async function composeClaraResponseWithProposal(
   session: ClaraSession,
   locale?: Locale,
   liveProductionScope?: LiveProductionScope,
+  liveDraftContext?: LiveProposalContext,
 ): Promise<ComposedClaraResponse> {
   const recommendation = session.recommendation;
   const decision = recommendation?.decision;
@@ -303,7 +306,7 @@ export async function composeClaraResponseWithProposal(
     "Ne présente une action comme préparée, en attente d'approbation ou terminée que si les sources autorisées fournissent explicitement une référence d'opération native et un statut correspondant.",
     "Sans preuve native de préparation, dis seulement que tu as rédigé les informations à soumettre au parcours de préparation autorisé. N'invite pas l'utilisateur à donner un accord générique en prétendant qu'il déclenchera une opération inexistante.",
     "",
-    PHYSICAL_ACTION_PROPOSAL_INSTRUCTIONS,
+    ...(liveDraftContext&&validLiveProposalContext(liveDraftContext)?[liveBusinessProposalInstructions(liveDraftContext)]:[PHYSICAL_ACTION_PROPOSAL_INSTRUCTIONS]),
     "Réponds maintenant comme Clara. Le marqueur machine éventuel est interne et sera retiré avant affichage.",
   ].join("\n");
 
@@ -327,6 +330,18 @@ export async function composeClaraResponseWithProposal(
     return { content:partial ? partial+"\n\n"+notice : notice, generation };
   }
 
+  if(liveDraftContext){
+    if(!validLiveProposalContext(liveDraftContext)){
+      const failed={status:'failed' as const,failureCategory:'invalid_structure',recoverable:false};
+      return {content:generationNotice(locale??'fr',failed),generation:failed};
+    }
+    const extracted=extractLiveBusinessProposals(result.content.trim(),liveDraftContext);
+    if(!extracted.valid){
+      const failed={status:'failed' as const,failureCategory:'invalid_structure',recoverable:false};
+      return {content:generationNotice(locale??'fr',failed),generation:failed};
+    }
+    return {content:extracted.content,generation,liveProposals:extracted.envelope};
+  }
   const extracted = extractPhysicalActionProposal(result.content.trim());
   if(!extracted.content.trim()) {
     const failed={status:"failed" as const,failureCategory:"empty_output",recoverable:false};

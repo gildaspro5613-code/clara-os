@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import {budgetDigest,withOpenAIReceptionScope} from '@/lib/recette/openai-reception-budget';
 import { NextResponse } from "next/server";
 
 import {
@@ -10,6 +11,7 @@ import { Clara } from "@/lib/core/clara";
 import { dispatchEvent } from "@/lib/core/event-bus";
 import { activeProjectId, object } from "@/lib/brain/live-project-context";
 import { hasCompleteLiveProductionProposal, type LiveProductionScope } from "@/lib/brain/live-production-proposal-guard";
+import { validLiveProposalContext } from '@/lib/brain/live-business-proposals';
 import { safeResponseLocale } from "@/i18n/response-language";
 import { composeClaraResponseWithProposal } from "@/lib/brain/response-composer";
 import { saveSession } from "@/lib/core/store/session-store";
@@ -205,7 +207,14 @@ export function sessionKey(scope: Scope, projectId?: string | null): string {
 type Execution = { product: ExternalProductConfig; body: ExternalEventBody; correlationId: string; jobId: string; progress: (phase: string) => Promise<void>; persist?: (data: Record<string, unknown>, session: unknown, key: string) => Promise<void>; persistFailure?: (category: string, session: unknown, key: string) => Promise<void> };
 export async function handleExternalEvent(request: Request) { return handleEvent(request); }
 export async function executeExternalEvent(execution: Execution) {
-  return handleEvent(new Request("http://internal.invalid"), execution);
+  const {body,product}=execution;
+  const live=object(body.context?.live),preparation=object(body.context?.activePreparation);
+  const binding=[product.productId,product.workspaceId,body.scope?.workspaceId,body.scope?.userId,
+    body.scope?.sessionId,activeProjectId({context:{productId:product.productId},payload:body}),
+    live.preparationId??preparation.id];
+  return withOpenAIReceptionScope({jobId:execution.jobId,scopeDigest:budgetDigest(JSON.stringify(binding)),
+    messageDigest:budgetDigest(body.eventType==='USER_MESSAGE'&&typeof body.message==='string'?body.message:'')},
+    ()=>handleEvent(new Request("http://internal.invalid"), execution));
 }
 async function handleEvent(request: Request, execution?: Execution) {
   const incomingId = execution?.correlationId ?? request.headers.get("x-clara-correlation-id");
@@ -312,6 +321,10 @@ async function handleEvent(request: Request, execution?: Execution) {
     }
     const liveProductionScope:LiveProductionScope|undefined=expectsLiveProposal
       ? {projectId:projectId!,preparationId:live.preparationId as string}:undefined;
+    const liveDraftContext:Record<string,unknown>|undefined=product.productId==='clara-live'&&!expectsLiveProposal&&live.proposalContext&&typeof live.proposalContext==='object'&&!Array.isArray(live.proposalContext)
+      ? {...object(live.proposalContext),sessionId:scope.sessionId}:undefined;
+    if(liveDraftContext&&(!validLiveProposalContext(liveDraftContext)||liveDraftContext.projectId!==projectId||liveDraftContext.preparationId!==activePreparation.id))
+      return respond({success:false,code:"CORE_EVENT_PROCESSING_FAILED",error:"Proposal scope mismatch."},400);
     const key = sessionKey(scope,projectId);
     const clara = new Clara(key, product.workspaceId);
     const event = {
@@ -345,7 +358,7 @@ async function handleEvent(request: Request, execution?: Execution) {
     await advance("core_dispatch");
     const session = await dispatchEvent(clara, event);
     await advance("response_composition");
-    const composed = await composeClaraResponseWithProposal(message, session,safeResponseLocale(body.context?.language),liveProductionScope);
+    const composed = await composeClaraResponseWithProposal(message, session,safeResponseLocale(body.context?.language),liveProductionScope,liveDraftContext);
     // A partial/failed cognitive response is a failed receipt, never a usable
     // assistant answer for an external product. Keep only a safe failure notice
     // in the scoped conversation. The provider fragment must not be persisted
@@ -398,6 +411,7 @@ async function handleEvent(request: Request, execution?: Execution) {
       missionId: session.mission?.id ?? null,
       structuredResult: {
         generation:composed.generation,
+        ...(composed.liveProposals?{liveProposals:composed.liveProposals}:{}),
         state: session.state,
         recommendation: session.recommendation
           ? { summary: session.recommendation.summary, rationale: session.recommendation.rationale }

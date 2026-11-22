@@ -1,0 +1,30 @@
+{
+  "base_os_sha": "fbddadd6b8fd84083910450714e564763f7daaa9",
+  "source_live_sha": "15e875acaab39c8fdc7f93943cb192b9adff623f",
+  "patch_sha256": {
+    "native.patch": "cf2749e0b3e3bbbb6261695715852b92bce6de365aace3a49c3f03964fb8e24f",
+    "budget-fs.patch": "2f566f35075558db205b068494e133ddf0f81e8680fba76b1b901a2dc82575fe",
+    "cumulative.patch": "61ee4d7b882c2354b15af732727290a8bd4cbda8383f6af1b7c8422a4a7ce991"
+  },
+  "applied": "cumulative.patch only (already contains the first two)",
+  "archived_paths": {
+    "native.patch": "docs/reception/native-orchestration-20261118/os-local/clara-os-fbddadd6-native-proposals.patch",
+    "budget-fs.patch": "docs/reception/real-reception-preflight-20261119/os-local/clara-os-budget-gate.patch",
+    "cumulative.patch": "docs/reception/real-reception-preflight-20261119/os-local/clara-os-fbddadd6-with-budget.patch"
+  },
+  "identity": "New local reconstruction; not recovered aee547c and not its historical 75-test receipt.",
+  "new_complement": [
+    "src/lib/recette/openai-reception-budget-postgres.ts",
+    "db/migrations/033_openai_reception_budget.sql",
+    "native chat budget scope",
+    "shared gate storage admission"
+  ],
+  "no_execution": [
+    "migration",
+    "provider request",
+    "cloud build",
+    "Actions",
+    "publication",
+    "deployment"
+  ]
+}

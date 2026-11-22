@@ -1,0 +1,14 @@
+{
+  "typescript": {
+    "command": "./node_modules/.bin/tsc --noEmit --incremental false",
+    "exit_code": 0,
+    "log_bytes": 0
+  },
+  "node_version": "v24.19.0",
+  "typescript_version": "5.9.3",
+  "provider_calls": 0,
+  "database_connections": 0,
+  "migrations_executed": 0,
+  "builds": 0,
+  "ci_dispatches": 0
+}

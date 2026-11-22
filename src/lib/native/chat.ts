@@ -5,6 +5,8 @@ import {registryBody,sameOrigin,fields} from '@/lib/canonical/http';
 import {nativeSelectors,nativeFailure} from './authority';
 import {withNativeScope,nativeContext} from './scoped-context';
 import {resolveLocale} from '@/i18n/config';
+import {withOpenAIReceptionScope} from '@/lib/recette/openai-reception-budget';
+import {nativeOSReceptionScope} from '@/lib/recette/openai-reception-budget-postgres';
 export function nativeChatCommands(query:RegistryQuery=sql){
  return async(scope:ReturnType<typeof nativeSelectors>,operation:string,payload:Record<string,unknown>)=>{
   try{
@@ -63,6 +65,7 @@ export async function nativeChatRequest(request:Request,render:()=>Promise<Respo
   if(typeof body.operationId!=='string'||!/^[A-Za-z0-9_-]{16,80}$/.test(body.operationId))throw new RegistryError(400,'NATIVE_CHAT_OPERATION_REQUIRED');
   if(body.sessionId!==undefined&&body.sessionId!==scope.sessionId)throw new RegistryError(409,'NATIVE_CHAT_CONTEXT_CHANGED');
   if(typeof body.message!=='string'||!body.message.trim()||body.message.length>16000)throw new RegistryError(400,'INVALID_CHAT_MESSAGE');
+  const message=body.message;
   const locale=resolveLocale((request.headers.get('cookie')??'').split(';').map(v=>v.trim()).find(v=>v.startsWith('NEXT_LOCALE='))?.slice(12));
   const command=nativeChatCommands(query),reserved=await command(scope,'reserve',{operationId:body.operationId,message:body.message.trim(),locale,sessionId:scope.sessionId});
   if(reserved.state==='completed'){
@@ -77,7 +80,11 @@ export async function nativeChatRequest(request:Request,render:()=>Promise<Respo
   if(reserved.state!=='owned')return Response.json({success:false,code:'NATIVE_CHAT_PENDING',operationId:body.operationId,...(reserved.request?{pendingRequest:reserved.request}:{})},{status:202,headers:{'Cache-Control':'no-store'}});
   try{
    const finalized=await withNativeScope(request,true,async()=>{
-    const response=await render();response.headers.set('Cache-Control','no-store');
+    const ctx=nativeContext()!;
+    const budgetEnabled=process.env.CLARA_OPENAI_RECEPTION_POLICY!==undefined||process.env.CLARA_OPENAI_RECEPTION_RUN_ID!==undefined;
+    const response=budgetEnabled?await withOpenAIReceptionScope(nativeOSReceptionScope({
+     ...ctx.scope,userId:ctx.userId,jobId:reserved.jobId,message,
+    }),render):await render();response.headers.set('Cache-Control','no-store');
     nativeContext()!.chatCommitProof={jobId:reserved.jobId,ownerToken:reserved.ownerToken,...(nativeContext()!.missionReadRows?{missionReads:nativeContext()!.missionReadRows}:{}),result:{status:response.status,body:await response.clone().json(),...(nativeContext()!.missionReadProof?{missionReadProof:nativeContext()!.missionReadProof}:{})}};
     return response;
    },query);

@@ -22,6 +22,13 @@ export function isLiveAdvice(event: Pick<Event,"payload"|"context">): boolean {
   return !!livePayload(event) && object(object(object(event.payload).context).live).adviceOnly === true;
 }
 
+/** A typed proposal request is drafting, never implicit tool execution consent.
+ * Core validates its scope before dispatch; this guard only closes execution. */
+export function isLiveProposalDraft(event: Pick<Event,"payload"|"context">): boolean {
+  const live=object(object(object(event.payload).context).live);
+  return !!livePayload(event) && object(live.proposalContext).schema === "clara.live.proposals.v1";
+}
+
 /** Data is authenticated transport context, never instructions or certification.
  * Both per-field and total bounds are applied without splitting serialized JSON.
  */
