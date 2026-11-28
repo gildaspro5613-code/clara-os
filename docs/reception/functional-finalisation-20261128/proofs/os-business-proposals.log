@@ -1,0 +1,25 @@
+✔ ordinary conversation is kept; no typed command is inferred from a convincing sentence (2.230885ms)
+✔ strict typed alternatives preserve scope, source and revision without granting authority (0.75383ms)
+✔ hardware is refused (0.402088ms)
+✔ approval is refused (0.252154ms)
+✔ foreign source is refused (0.566923ms)
+✔ confirmed fabrication is refused (0.251995ms)
+✔ duplicate identity is refused (0.48433ms)
+✔ foreign fixture, implicit pose, non-finite position and invalid JSON fail closed (0.502356ms)
+✔ same conversational provider call, native bindings and bounded output in fr (2.809765ms)
+✔ same conversational provider call, native bindings and bounded output in en (1.147405ms)
+✔ same conversational provider call, native bindings and bounded output in es (0.593021ms)
+✔ same conversational provider call, native bindings and bounded output in de (0.466633ms)
+✔ same conversational provider call, native bindings and bounded output in it (0.595995ms)
+✔ incomplete generation never yields a usable proposal (0.597018ms)
+✔ first Stage requires an explicit native surface; saved surface replacement is refused (0.566362ms)
+✔ support change requires an explicit support choice or explicit detachment (0.55891ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39.124293
+{"networkAttempts":0}

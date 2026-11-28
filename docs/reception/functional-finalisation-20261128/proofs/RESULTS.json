@@ -1,0 +1,42 @@
+{
+  "scope": "software_integration_not_cognitive_certification",
+  "backendDistinctPass": 93,
+  "backendFinalFail": 0,
+  "backendFinalSkip": 0,
+  "backendBreakdown": {
+    "integratedScenarios": 3,
+    "newContracts": 8,
+    "existingRelevantRegressions": 82
+  },
+  "osDistinctPass": 32,
+  "osBreakdown": {
+    "os-operational-final.log": 12,
+    "os-business-proposals.log": 16,
+    "os-builder-selection.log": 4
+  },
+  "uiPass": 26,
+  "localFrontendBuild": "PASS",
+  "osTypeScript": "PASS",
+  "newOSFullNextBuild": "NOT_EXECUTED",
+  "distinctTechnicalTestsPass": 151,
+  "newRealCognitiveExchanges": 0,
+  "actualProviderCalls": 0,
+  "paidActions": 0,
+  "neonWakeups": 0,
+  "productionChanges": 0,
+  "oldRegistryChanged": false,
+  "reusedDiagnosticTestsNotRerun": 17,
+  "reusedOsReconstructionTestsNotRerun": 98,
+  "fixedLocalFailures": [
+    {
+      "case": "router dispatch",
+      "cause": "FastAPI APIRouter is callable; prefer its routes attribute over callable detection",
+      "correction": "restored native endpoint lookup; failing case and new router unit PASS"
+    },
+    {
+      "case": "protocol export unit",
+      "cause": "QRC native mapper returns bytes, not a Python method dictionary",
+      "correction": "test decodes the real hex envelope and checks Control.Get; software format unchanged"
+    }
+  ]
+}

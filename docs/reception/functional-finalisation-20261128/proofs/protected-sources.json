@@ -1,0 +1,26 @@
+{
+  "os": {
+    "db/migrations/033_openai_reception_budget.sql": true,
+    "src/lib/recette": true,
+    "src/lib/knowledge/assistant/personality.ts": true,
+    "src/lib/connectors/internal/openai": true,
+    "src/lib/native": true,
+    "src/lib/connectors/make": true,
+    "src/lib/connectors/core/native-connector-read-gateway.ts": true,
+    "vercel.json": true
+  },
+  "live": {
+    ".github/workflows": true,
+    "backend/stage_model": true,
+    "backend/lighting_design": true,
+    "backend/light_show": true,
+    "local_agent": true,
+    "frontend/src/context/ClaraConversationContext.jsx": true,
+    "frontend/src/components/ClaraConversation.jsx": true,
+    "frontend/vercel.json": true,
+    "backend/vercel.json": true,
+    "vercel.json": true,
+    "backend/unified_core_contracts.py": true,
+    "backend/clara_os_client.py": true
+  }
+}

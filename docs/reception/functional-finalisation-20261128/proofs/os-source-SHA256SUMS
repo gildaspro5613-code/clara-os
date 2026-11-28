@@ -1,0 +1,6 @@
+51e06fab6b42d04ee38f9e91ba941bb7448d569e37247cc0f6b1b77be24b775f  src/lib/brain/live-business-proposals.ts
+797643ffd26f1a6aed6c332f5999a6b3a7315ea5fbfea78144b6e0b6504bdf21  src/lib/brain/live-native-proposals.ts
+0f0a7c2d0e120ec2cac166e348d141a7aac3bc851d7c1766b32b128f260e3395  src/lib/brain/response-composer.ts
+20b80b579fb0a6ece107b627b3a0997e34707f7299754ec067a4c2b88825276a  src/lib/capabilities/github-read/capability.ts
+427c5d7f6b45faab920e79ef1fd408885c88b72f590685c2c88f4afaa6ba0008  src/lib/connectors/core/native-connector-builder-selection.ts
+92f05e8738a7e725f2c596eca4f0956f50760f59f2537e1989aff6d8631f7f8d  src/tests/operational-proposal-wiring.test.ts

@@ -29,7 +29,7 @@ import { safeResponseLocale } from "@/i18n/response-language";
 import { responseGeneration, generationNotice, type ResponseGeneration } from "./response-generation";
 import { object } from "./live-project-context";
 import {liveProductionEvidence, prepareLiveProductionEvidence, withLiveProductionCoverage, LIVE_EVIDENCE_ENCODING_INSTRUCTION} from "./live-production-evidence";
-import {extractLiveBusinessProposals,liveBusinessProposalInstructions,validLiveProposalContext,type LiveBusinessEnvelope,type LiveProposalContext} from "./live-business-proposals";
+import {extractLiveBusinessProposals,liveBusinessProposalInstructions,validLiveProposalContext,LIVE_PROPOSAL_MARKER,type LiveBusinessEnvelope,type LiveProposalContext} from "./live-business-proposals";
 import type { LiveProductionScope } from "./live-production-proposal-guard";
 
 export interface ComposedClaraResponse {
@@ -324,7 +324,7 @@ export async function composeClaraResponseWithProposal(
   if (generation.status !== "completed") {
     const language=locale ?? safeResponseLocale(object(object(session.brainDashboard?.context.event.payload).context).language);
     // Never parse a partial machine proposal into executable/approval actions.
-    const partial=result.content.trim().split("CLARA_PHYSICAL_ACTION_PROPOSAL:",1)[0].trim();
+    const partial=result.content.trim().split("CLARA_PHYSICAL_ACTION_PROPOSAL:",1)[0].split(LIVE_PROPOSAL_MARKER,1)[0].trim();
     generation.recoverable=!!partial;
     const notice=generationNotice(language,generation);
     return { content:partial ? partial+"\n\n"+notice : notice, generation };

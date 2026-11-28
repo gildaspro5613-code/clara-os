@@ -1,0 +1,21 @@
+✔ typed native calculation is accepted only for a scoped offered engine (1.859031ms)
+✔ protocol proposal is offline only and cannot invent an operation, host, resolved table or authority (0.501765ms)
+✔ one unchanged bounded composer call in fr (3.196806ms)
+✔ one unchanged bounded composer call in en (3.15192ms)
+✔ one unchanged bounded composer call in es (0.275028ms)
+✔ one unchanged bounded composer call in de (0.601053ms)
+✔ one unchanged bounded composer call in it (0.485922ms)
+✔ incomplete Live output preserves only natural text, never a partial internal proposal (0.699889ms)
+✔ Connector Builder supplies exact READ parameters, without any credential or identity input (0.929941ms)
+✔ native Builder parameter hints do not change legacy tool contracts (1.081887ms)
+✔ OS first rollout never advertises optional actions to an older Live snapshot (0.260717ms)
+✔ a non-READ declaration is rejected before cognitive selection, with no provider call (5.757629ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 93.590714
+{"networkAttempts":0}

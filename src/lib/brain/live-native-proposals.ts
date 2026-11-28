@@ -14,6 +14,20 @@ const commands=['BIND_GDTF_PROFILE','CHANGE_FIXTURE_MODE','ASSIGN_DMX_PATCH','RE
 export function validNativeProposal(a:Record<string,any>,context:Record<string,unknown>):boolean {
  const all=obj(context.native);
  if(!bounded(a))return false;
+ if(a.kind==='project_computation'){
+  const offered=obj(obj(all.computations)[a.domain]);
+  return exact(a,['kind','domain'])&&['lighting','sound','video','production'].includes(a.domain)&&
+   typeof offered.inputRevision==='string'&&offered.inputRevision.length>0&&offered.effect==='persist_calculation_and_draft';
+ }
+ if(a.kind==='software_preparation'){
+  const offered=obj(obj(all.software_preparation)[a.connector]),operations=obj(offered.operations),params=obj(a.parameters);
+  const contract=obj(operations[a.capability]),fields=contract.fields,required=contract.required;
+  return exact(a,['kind','connector','capability','parameters'])&&typeof a.connector==='string'&&typeof a.capability==='string'&&
+   a.parameters!==null&&typeof a.parameters==='object'&&!Array.isArray(a.parameters)&&
+   offered.mode==='offline_only'&&offered.networkIO===false&&Array.isArray(fields)&&Array.isArray(required)&&
+   Object.keys(params).length<=6&&exact(params,fields)&&required.every(k=>Object.hasOwn(params,k))&&JSON.stringify(params).length<=1500&&
+   Object.values(params).every(v=>v===null||typeof v==='boolean'||finite(v)||text(v,1000));
+ }
  if(a.kind==='worksheet_update'){
   const c=obj(all[a.domain]);if(!c.rows||!['sound','video','structure','production'].includes(a.domain)||!exact(a,['kind','domain','rows','routes']))return false;
   const rows=a.rows??[],routes=a.routes??[];
@@ -75,3 +89,17 @@ export const nativeProposalInstructions=[
  'light_programme : {kind,cues:[{key,values:{name,duration_s,fade_s,fixtures:{fixtureId:{paramètre:valeurPhysique}}}}],groups:[{key,values:{name,fixture_ids:[...]}}],presets:[{key,values:{name,fixtures:{...}}}]}. Modifications ajoutées aux ressources existantes sans suppression implicite ; utilise uniquement les capacités physiques et bornes attestées du catalogue light_programme. Local simulation_only, aucune lecture lancée et aucune sortie matérielle. Un profil/capacité absent ne doit pas être inventé.',
  'Propose de petits changements cohérents, avec origine et réserves. Après une écriture, relis son résultat natif avant de déclarer le succès. Les opérations réalisées figurent dans recentOperations ; un état non vérifié ne prouve rien. Une proposition rejetée ne doit jamais être exécutée ni reproposée comme approuvée.',
 ].join('\n');
+
+/** OS can be released before the compatible Live API. Advertise the new
+ * optional actions only when the authenticated Live snapshot offers them. */
+export function nativeProposalInstructionsFor(context:Record<string,unknown>):string{
+ const catalog=obj(context.native);
+ return [nativeProposalInstructions,
+  ...(Object.keys(obj(catalog.computations)).length?[
+   'project_computation : {kind,domain:"lighting"|"sound"|"video"|"production"}. Propose le calcul natif lorsque ses résultats manquent ou sont périmés ; réutilise un currentId déjà disponible. La confirmation humaine déclenche le moteur déterministe existant et enregistre calcul et brouillon métier. Aucun fournisseur, aucune modification Stage ni commande matérielle. Aucun calcul Structure inventé.',
+  ]:[]),
+  ...(Object.keys(obj(catalog.software_preparation)).length?[
+   'software_preparation : {kind,connector,capability,parameters:{...}}. Uniquement les connecteurs, opérations et noms de paramètres de native.software_preparation, y compris les champs required. Préparation de protocole HORS LIGNE enregistrée après validation humaine ; elle ne se connecte jamais à un équipement et ne signifie ni programmation de console ni exécution réelle. Une table constructeur manquante reste à résoudre ; ne génère aucune adresse constructeur, URL, clé ni connexion.',
+  ]:[]),
+ ].join('\n');
+}

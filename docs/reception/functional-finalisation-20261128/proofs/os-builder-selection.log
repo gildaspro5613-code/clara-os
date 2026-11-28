@@ -1,0 +1,13 @@
+✔ only explicit READ verbs and provider name enable selection (5.605209ms)
+✔ selector receives only approved capability IDs, never connection identifiers (0.61194ms)
+✔ unknown model capability, multiple calls, malformed arguments and missing provider refuse without execute (3.092325ms)
+✔ a normal non-connector request costs no cognitive provider call (0.163853ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22.904563
+{"networkAttempts":0}
