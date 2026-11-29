@@ -1,0 +1,9 @@
+{
+  "sqlStatements": 4,
+  "plpgsqlBodies": 2,
+  "sqlGrammar": "PASS",
+  "plpgsqlGrammar": "PASS",
+  "parserVersion": "7.25",
+  "databaseContacted": false,
+  "migrationApplied": false
+}

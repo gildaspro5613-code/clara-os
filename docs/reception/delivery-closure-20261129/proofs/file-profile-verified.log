@@ -1,0 +1,32 @@
+✔ real engine + installed SDK: final full input counted, fsynced reservation, exact request sent (45.385012ms)
+✔ unreceived policy refuses before any network: {"authorized":false} (1.990675ms)
+✔ unreceived policy refuses before any network: {"tariffVerified":false} (4.242128ms)
+✔ unreceived policy refuses before any network: {"expiresAt":"2000-01-01"} (1.207081ms)
+✔ unreceived policy refuses before any network: {"model":"unknown"} (1.218129ms)
+✔ unreceived policy refuses before any network: {"ceilingMicroUsd":4000000} (1.198058ms)
+✔ unplanned generation refuses before any network: {"model":"gpt-5.5-pro"} (1.030169ms)
+✔ unplanned generation refuses before any network: {"tools":[{"type":"function","name":"tool","description":"forbidden","parameters":{}}]} (1.0438ms)
+✔ unplanned generation refuses before any network: {"previousResponseId":"resp_not_countable"} (1.441931ms)
+✔ unplanned generation refuses before any network: {"outputProfile":"document_analysis"} (1403.137443ms)
+✔ real SDK retry after 503 is blocked at transport, reserves once and closes persistently (1281.187507ms)
+✔ timeout or lost connection never releases the maximum reservation (1.551853ms)
+✔ input too large and incomplete result are rejected; no usable partial reply (1.176246ms)
+✔ provider partial output never becomes a successful engine result (2.161228ms)
+✔ six scoped pairs preserve actual 5200-token Production output; thirteenth generation is refused (16.32855ms)
+✔ foreign project/session scope and unbound engine call refuse before network (1.160482ms)
+✔ missing or altered ledger never resets the budget (1.109887ms)
+✔ partial reception activation refuses before SDK emission: CLARA_OPENAI_RECEPTION_POLICY (0.610346ms)
+✔ partial reception activation refuses before SDK emission: CLARA_OPENAI_RECEPTION_RUN_ID (0.526492ms)
+✔ second process sees completed reservation and cannot replay it (265.116286ms)
+✔ concurrent attempts cannot reserve or submit the same turn twice (2.833687ms)
+✔ SIGKILL during provider emission preserves reservation and blocks restart without replay (223.363134ms)
+✔ short demonstration cannot downgrade to the file ledger (8.691683ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3275.286582
+{"networkAttempts":0}

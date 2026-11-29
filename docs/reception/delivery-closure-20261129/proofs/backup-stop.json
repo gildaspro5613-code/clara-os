@@ -1,0 +1,16 @@
+{
+  "ownerGoComment": 7243140339,
+  "existingConditionalLimits": {
+    "usdBeforeTax": "0.50",
+    "makeCredits": 40,
+    "transferGiB": 1,
+    "retentionDays": 30
+  },
+  "independentKeyCopyVerified": "NOT_ATTESTED",
+  "readOnlyExecutorBindings": "NOT_AVAILABLE_IN_CURRENT_TASK",
+  "sourceKeyCodespaceStarted": false,
+  "keyReadOrTransferred": false,
+  "productionExtractionPerformed": false,
+  "backupOrRestorePerformed": false,
+  "verdict": "BLOCKED_BEFORE_EXTRACTION"
+}

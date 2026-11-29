@@ -1,0 +1,34 @@
+✔ common durable gate: six Live and three OS pairs respect both envelopes and the absolute total (73.324595ms)
+✔ installed SDK counts exactly the input sent and the acknowledged reservation precedes both emissions (1.977284ms)
+✔ concurrent instances cannot reserve or emit twice; fresh instance rejects the completed replay (1.991214ms)
+✔ lost SQL reservation acknowledgement preserves ownership and prevents any count or provider request (1.60439ms)
+✔ lost claim acknowledgement never clears or steals an uncertain owner (1.232538ms)
+✔ a failed persistence before reservation refuses the network and never falls back to a local file (0.860636ms)
+✔ a missing policy row cannot initialize or reset itself (0.1949ms)
+✔ initialization is explicit, unique and never overwrites a prior authorization (1.079131ms)
+✔ expired policy and corrupt policy/ledger/counter refuse before any emission (2.851511ms)
+✔ foreign scope, another job for the same turn and OS misuse of Production output refuse (4.757419ms)
+✔ an incomplete provider result closes the common run across channels without releasing money (3.99728ms)
+✔ installed SDK retries re-enter the closed gate and cannot cause another provider attempt (1426.159803ms)
+✔ counter overflow never reaches generation; a lost counter response never permits a retry (2.393962ms)
+✔ network ambiguity closes the run before another instance can emit (1.508939ms)
+✔ an interrupted instance pins its SQL owner: no automatic lease expiration or takeover (0.412432ms)
+✔ stale CAS snapshot cannot acquire the row after another instance completed (1.519074ms)
+✔ a failed release acknowledgement remains blocked, rather than reporting a reusable budget (1.81286ms)
+✔ native OS scope includes authenticated identity/project/session but never the authentication digest (0.470087ms)
+✔ short demonstration reserves ten counted emissions, including two distinct native READ selections (20.943351ms)
+✔ old received profile still refuses the exact native READ tool before any count (0.623174ms)
+✔ new profile refuses extra tools, broader capabilities, permissive schemas and oversized selection (3.304092ms)
+✔ new profile requires exact SQL 034 fingerprint before initialization or reading a ledger (0.715722ms)
+✔ failed READ selection pins the common run and cannot be retried by reasoning or another channel (1.755114ms)
+✔ actual counter overflow with function schema never emits a generation (0.863451ms)
+✔ unapproved two-turn policy and unexpected READ scope are never admitted (0.752066ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1563.41141
+{"networkAttempts":0}

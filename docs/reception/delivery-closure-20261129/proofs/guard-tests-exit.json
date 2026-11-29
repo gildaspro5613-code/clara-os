@@ -1,0 +1,16 @@
+[
+  {
+    "name": "postgres-profile",
+    "exit": 0,
+    "seconds": 2.23,
+    "realDatabase": false,
+    "realProvider": false
+  },
+  {
+    "name": "file-profile",
+    "exit": 1,
+    "seconds": 8.305,
+    "realDatabase": false,
+    "realProvider": false
+  }
+]

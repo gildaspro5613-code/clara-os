@@ -1,0 +1,18 @@
+{
+  "nodeVersion": "24.19.0",
+  "memoryAvailableMiB": 8856,
+  "diskFreeGiB": 2.9,
+  "googleFonts": {
+    "host": "fonts.googleapis.com",
+    "httpConnectStatus": 403,
+    "tlsDisabled": false
+  },
+  "buildExecuted": false,
+  "verdict": "BLOCKED",
+  "necessaryHosts": [
+    "fonts.googleapis.com",
+    "fonts.gstatic.com"
+  ],
+  "networkPolicyModified": false,
+  "providerOrDatabaseCalls": 0
+}

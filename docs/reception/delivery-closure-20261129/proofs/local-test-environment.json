@@ -1,0 +1,21 @@
+{
+  "initialFileTests": {
+    "pass": 21,
+    "fail": 2,
+    "cause": "Nested Node subprocess error EPERM under ordinary command sandbox; direct minimal spawn reproduced it"
+  },
+  "correctedExecution": "unchanged tests run with local subprocess permission, empty environment and offline network preloader",
+  "fileGuard": {
+    "pass": 23,
+    "fail": 0
+  },
+  "postgresAdapterGuard": {
+    "pass": 25,
+    "fail": 0
+  },
+  "newCases": 8,
+  "realPostgres": false,
+  "providerRequests": 0,
+  "networkAttempts": 0,
+  "old151TestsNotRerun": true
+}

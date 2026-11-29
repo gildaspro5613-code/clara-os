@@ -7,6 +7,7 @@ import OpenAI from 'openai';
 import type {RegistryQuery} from '@/lib/canonical/registry';
 import {budgetDigest,openAIReceptionOptions,withOpenAIReceptionScope,type ReceptionScope} from '@/lib/recette/openai-reception-budget';
 import {initializePostgresReceptionBudget,loadPostgresReceptionBudget,nativeOSReceptionScope,RECEPTION_CEILINGS,type CommonReceptionPolicy} from '@/lib/recette/openai-reception-budget-postgres';
+import {DELIVERY_DEMONSTRATION,DEMONSTRATION_MAXIMUM_MICRO_USD,DEMONSTRATION_SQL_GUARD_SHA256} from '@/lib/recette/openai-delivery-demonstration';
 
 // The SDK preserves transport refusals as APIConnectionError.cause.
 function refused(attempt:Promise<unknown>,pattern?:RegExp){
@@ -27,16 +28,17 @@ function policy():CommonReceptionPolicy{return {
 };}
 
 /** A deterministic storage double, deliberately not a substitute for SQL reception. */
-function database(){
+function database(schemaDigest=DEMONSTRATION_SQL_GUARD_SHA256){
  let row:Record<string,any>|undefined;
  const events:string[]=[];
  let fault:{operation:string;afterCommit:boolean}|undefined;
  const query:RegistryQuery=async(strings,...v)=>{
-  const statement=strings.join('?'),op=statement.match(/reception-budget:(\w+)/)?.[1];
+  const statement=strings.join('?'),op=statement.match(/reception-budget:([\w-]+)/)?.[1];
   assert.ok(op,'Only the budget adapter may use this test database');events.push(op);
   if(fault?.operation===op&&!fault.afterCommit)throw Error('OFFLINE_SQL_REFUSAL');
   let result:Record<string,unknown>[]=[];
-  if(op==='init'){
+  if(op==='demonstration-schema')result=[{digest:schemaDigest}];
+  else if(op==='init'){
    if(row)throw Error('OFFLINE_UNIQUE_AUTHORIZATION');
    row={run_id:v[0],authorization_ref:v[1],policy_text:v[2],policy_digest:v[3],ledger_text:v[4],ledger_checksum:v[5],
     reserved_micro_usd:0,live_reserved_micro_usd:0,os_reserved_micro_usd:0,version:0,lock_owner:null};
@@ -89,7 +91,11 @@ async function setup(t:test.TestContext,changes:Partial<CommonReceptionPolicy>={
   withOpenAIReceptionScope({...scope(channel,turn),...override},()=>new OpenAI({apiKey:'offline-not-a-real-key',
    ...openAIReceptionOptions(profile,db.query),maxRetries:retries}).responses.create({model:'gpt-5.5',input:'PRIVATE_SYNTHETIC_TEXT',
     instructions:'Complete original instructions',service_tier:'default',max_output_tokens:profile==='live_production'?5200:profile==='conversation'?3200:1200}));
- return {p,db,calls,invoke,scope,setIncomplete:()=>{incomplete=true;},setStatus:(v:number)=>{status=v;},
+ const invokeTool=(tools:unknown,channel:'os'|'live'='os',turn=0,maxTokens=350)=>
+  withOpenAIReceptionScope(scope(channel,turn),()=>new OpenAI({apiKey:'offline-not-a-real-key',
+   ...openAIReceptionOptions(undefined,db.query),maxRetries:0}).responses.create({model:'gpt-5.5',input:'SYNTHETIC_READ_REQUEST',
+    instructions:'READ only, native authority required',service_tier:'default',max_output_tokens:maxTokens,tools:tools as never}));
+ return {p,db,calls,invoke,invokeTool,scope,setIncomplete:()=>{incomplete=true;},setStatus:(v:number)=>{status=v;},
   setCount:(v:number)=>{count=v;},setNetworkFailure:()=>{networkFailure=true;}};
 }
 
@@ -188,4 +194,77 @@ test('native OS scope includes authenticated identity/project/session but never 
  for(const key of ['workspaceId','userId','clientId','projectId','sessionId'] as const)assert.notEqual(nativeOSReceptionScope({...input,[key]:'other'}).scopeDigest,a.scopeDigest);
  assert.doesNotMatch(JSON.stringify(a),/synthetic-owner|synthetic-client|Bonjour/);
  assert.throws(()=>nativeOSReceptionScope({...input,jobId:undefined}),/SCOPE/);
+});
+
+// Closed new demonstration: fixtures model SQL only; no provider or database.
+function demonstrationPolicy():CommonReceptionPolicy{
+ const p=policy();return {...p,demonstration:DELIVERY_DEMONSTRATION,
+  messageDigests:p.messageDigests.slice(0,2),os:{...p.os,messageDigests:p.os.messageDigests.slice(0,2)}};
+}
+function selectionTool(){return [{type:'function',name:'clara_connector_read',strict:true,
+ description:'Request exactly one already authorized provider READ through the Clara native Connector Builder.',
+ parameters:{type:'object',properties:{capabilityId:{type:'string',enum:[...DELIVERY_DEMONSTRATION.readCapabilities]},
+ inputJson:{type:'string',description:'JSON object of provider-specific READ arguments, without identity, tokens or connection identifiers.'}},
+ required:['capabilityId','inputJson'],additionalProperties:false}}];}
+
+test('short demonstration reserves ten counted emissions, including two distinct native READ selections',async t=>{
+ const x=await setup(t,demonstrationPolicy());
+ for(let i=0;i<2;i++){
+  await x.invokeTool(selectionTool(),'os',i);await x.invoke('os',i);await x.invoke('os',i,'conversation');
+  await x.invoke('live',i);await x.invoke('live',i,'live_production');
+ }
+ assert.equal(x.db.row().reserved_micro_usd,DEMONSTRATION_MAXIMUM_MICRO_USD);
+ assert.equal(x.db.row().os_reserved_micro_usd,709500);assert.equal(x.db.row().live_reserved_micro_usd,686400);
+ assert.equal(x.db.ledger().entries.length,10);assert.equal(x.calls.length,20);
+ assert.deepEqual(x.calls[0].body.tools,x.calls[1].body.tools,'Official counter receives the exact tool schema');
+ assert.equal(x.db.ledger().entries.filter((e:{phase:string})=>e.phase==='connector_selection').length,2);
+ assert.equal(x.db.row().lock_owner,null);
+ await refused(x.invokeTool(selectionTool()),/EXTRA_GENERATION/);
+ await refused(x.invoke('os',1),/EXTRA_GENERATION/);assert.equal(x.calls.length,20);
+ assert.doesNotMatch(JSON.stringify(x.db.row()),/PRIVATE_SYNTHETIC_TEXT|SYNTHETIC_READ_REQUEST|offline-not-a-real-key/);
+});
+test('old received profile still refuses the exact native READ tool before any count',async t=>{
+ const x=await setup(t);await refused(x.invokeTool(selectionTool()),/REQUEST_POLICY/);
+ assert.equal(x.calls.length,0);assert.equal(x.db.row().reserved_micro_usd,0);
+});
+test('new profile refuses extra tools, broader capabilities, permissive schemas and oversized selection',async t=>{
+ const x=await setup(t,demonstrationPolicy());
+ for(const modify of [
+  (tools:ReturnType<typeof selectionTool>)=>{tools[0].name='execute_anything';},
+  (tools:ReturnType<typeof selectionTool>)=>{tools[0].parameters.properties.capabilityId.enum=['github.issue.create'];},
+  (tools:ReturnType<typeof selectionTool>)=>{tools[0].parameters.additionalProperties=true;},
+  (tools:ReturnType<typeof selectionTool>)=>{tools.push(structuredClone(tools[0]));},
+ ]){const tools=selectionTool();modify(tools);await refused(x.invokeTool(tools),/REQUEST_POLICY/);}
+ await refused(x.invokeTool([{type:'web_search'}]),/REQUEST_POLICY/);
+ await refused(x.invokeTool(selectionTool(),'os',0,351),/REQUEST_POLICY/);
+ await refused(x.invokeTool(selectionTool(),'live'),/REQUEST_POLICY/);
+ assert.equal(x.calls.length,0);assert.equal(x.db.row().reserved_micro_usd,0);
+});
+test('new profile requires exact SQL 034 fingerprint before initialization or reading a ledger',async t=>{
+ const p=demonstrationPolicy(),old=database('old-033-fingerprint');
+ await assert.rejects(initializePostgresReceptionBudget(p,old.query),/DEMONSTRATION_SCHEMA_REQUIRED/);
+ assert.deepEqual(old.events,['demonstration-schema']);assert.equal(old.row(),undefined);
+ const x=await setup(t,p);x.db.row().policy_text=JSON.stringify({...p,demonstration:{...p.demonstration,extra:true}});
+ x.db.row().policy_digest=budgetDigest(x.db.row().policy_text);
+ await refused(x.invoke('os'),/DEMONSTRATION_POLICY/);assert.equal(x.calls.length,0);
+});
+test('failed READ selection pins the common run and cannot be retried by reasoning or another channel',async t=>{
+ const x=await setup(t,demonstrationPolicy());x.setStatus(503);
+ await refused(x.invokeTool(selectionTool()),/PROVIDER_HTTP/);
+ assert.equal(x.db.row().reserved_micro_usd,77550);assert.equal(x.db.ledger().closed,'UNCERTAIN_ATTEMPT');
+ await refused(x.invoke('os'),/UNCERTAIN_OR_CLOSED/);await refused(x.invoke('live'),/UNCERTAIN_OR_CLOSED/);
+ assert.equal(x.calls.length,2);assert.equal(x.db.ledger().entries.length,1);
+});
+test('actual counter overflow with function schema never emits a generation',async t=>{
+ const x=await setup(t,demonstrationPolicy());x.setCount(12001);
+ await refused(x.invokeTool(selectionTool()),/COUNT_UNAVAILABLE_OR_TOO_LARGE/);
+ assert.equal(x.calls.length,1);assert.equal(x.db.row().reserved_micro_usd,77550);
+ assert.equal(x.db.ledger().closed,'UNCERTAIN_ATTEMPT');
+});
+test('unapproved two-turn policy and unexpected READ scope are never admitted',async t=>{
+ const p=demonstrationPolicy();delete p.demonstration;
+ await assert.rejects(initializePostgresReceptionBudget(p,database().query),/SCOPE_POLICY/);
+ const x=await setup(t,demonstrationPolicy());
+ await refused(x.invoke('os',0,undefined,0,{scopeDigest:budgetDigest('foreign-native-scope')}),/SCOPE/);
+ assert.equal(x.calls.length,0);
 });

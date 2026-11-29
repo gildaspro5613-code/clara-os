@@ -1,0 +1,47 @@
+{
+  "schema": "clara.delivery.demonstration.budget.v1",
+  "spendAuthorized": false,
+  "currency": "USD",
+  "model": "gpt-5.5",
+  "inputUsdPerMillion": "5.00",
+  "cachedInputUsdPerMillion": "0.50",
+  "outputUsdPerMillion": "30.00",
+  "cachedDiscountAssumed": false,
+  "maxInputTokensPerEmission": 12000,
+  "selectorOutputTokens": 350,
+  "reasoningOutputTokens": 1200,
+  "osCompositionOutputTokens": 3200,
+  "liveCompositionOutputTokens": 5200,
+  "maxGenerations": 10,
+  "maxCounterRequests": 10,
+  "apiBoundWithMaximum10PercentUplift": {
+    "live": "0.686400",
+    "os": "0.709500",
+    "total": "1.395900"
+  },
+  "commonReceptionCeilingsUnchanged": [
+    "3.00",
+    "2.10",
+    "0.90"
+  ],
+  "infrastructureReservesBeforeTax": {
+    "actions": "0.30",
+    "neon": "0.05",
+    "artifacts": "0.01"
+  },
+  "beforeTaxConditionalTotal": "1.7559",
+  "maximumTaxPercent": 20,
+  "allInConditionalTotal": "2.107080",
+  "proposedAuthorizationCeiling": "2.11",
+  "conditions": [
+    "official input_tokens counter free must remain attested before authenticated request",
+    "service_tier=default, no hosted/billable OpenAI tools",
+    "provider/account uplift at most 10%, tax at most 20%",
+    "READ REST GitHub operations within existing allowance; no Make usage required",
+    "Actions reserve and account/project remaining allowance freshly attested, including uncertain prior spending",
+    "no retry, no extra emission, no hardware command",
+    "duration/cancellation costs within reserved infrastructure limits; these are not automatic billing caps"
+  ],
+  "realProviderUsageDuringPreparation": 0,
+  "oldUncertainRecord": "not read, not reset, not reused"
+}

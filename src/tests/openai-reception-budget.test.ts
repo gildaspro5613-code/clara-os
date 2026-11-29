@@ -163,3 +163,9 @@ test('SIGKILL during provider emission preserves reservation and blocks restart 
     assert.throws(()=>initializeReceptionBudget(x.path,x.policy));
   }finally{if(!child.killed)child.kill('SIGKILL');}
 });
+
+test('short demonstration cannot downgrade to the file ledger',async t=>{
+ const {DELIVERY_DEMONSTRATION}=await import('@/lib/recette/openai-delivery-demonstration');
+ const x=setup(t,{demonstration:DELIVERY_DEMONSTRATION,messageDigests:[budgetDigest('demo-1'),budgetDigest('demo-2')]});
+ assert.equal((await x.invoke()).success,false);assert.equal(x.calls.length,0);
+});

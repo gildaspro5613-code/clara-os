@@ -6,6 +6,7 @@ import {sql} from '@/lib/core/store/database';
 import type {RegistryQuery} from '@/lib/canonical/registry';
 import {budgetDigest,validateReceptionPolicy,validateReceptionLedger,
   type ReceptionPolicy,type ReceptionLedger} from './openai-reception-budget';
+import {DEMONSTRATION_SQL_GUARD_SHA256,DEMONSTRATION_MAXIMUM_MICRO_USD} from './openai-delivery-demonstration';
 
 export const RECEPTION_CEILINGS={live:2_100_000,os:900_000,total:3_000_000} as const;
 export type CommonReceptionPolicy=ReceptionPolicy&{os:{scopeDigest:string;messageDigests:string[]}};
@@ -20,8 +21,18 @@ const digest=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{64}$/.test
 function validateCommonPolicy(p:CommonReceptionPolicy,runId:string){
   validateReceptionPolicy(p,runId);
   if(!p.os||!digest(p.os.scopeDigest)||p.os.scopeDigest===p.scopeDigest||
-     !Array.isArray(p.os.messageDigests)||p.os.messageDigests.length!==3||
-     !p.os.messageDigests.every(digest)||new Set(p.os.messageDigests).size!==3)fail('OS_SCOPE_POLICY');
+     !Array.isArray(p.os.messageDigests)||p.os.messageDigests.length!==(p.demonstration?2:3)||
+     !p.os.messageDigests.every(digest)||new Set(p.os.messageDigests).size!==(p.demonstration?2:3))fail('OS_SCOPE_POLICY');
+}
+/** The old SQL guard rejects the third phase. Never initialize or emit against
+ * an unreceived replacement merely because the application supports the profile.
+ */
+async function demonstrationSchema(p:CommonReceptionPolicy,query:RegistryQuery){
+  if(!p.demonstration)return;
+  const rows=await query`/* reception-budget:demonstration-schema */
+    SELECT encode(sha256(convert_to(prosrc,'UTF8')),'hex') AS digest
+    FROM pg_catalog.pg_proc WHERE oid=to_regprocedure('public.clara_openai_reception_budget_guard()')`;
+  if(rows.length!==1||(rows[0] as {digest?:unknown}).digest!==DEMONSTRATION_SQL_GUARD_SHA256)fail('DEMONSTRATION_SCHEMA_REQUIRED');
 }
 function version(v:unknown):string{
   if((typeof v!=='number'&&typeof v!=='string')||!/^\d+$/.test(String(v)))fail('CORRUPT_LEDGER');
@@ -37,12 +48,12 @@ function readLedger(row:Row,p:CommonReceptionPolicy):ReceptionLedger{
   if(!d||!Array.isArray(d.entries)||d.entries.length>18||d.entries.some(e=>e.channel!=='live'&&e.channel!=='os'))fail('CORRUPT_LEDGER');
   const a=amounts(d);
   if(!Number.isSafeInteger(d.reservedMicroUsd)||d.reservedMicroUsd!==a.live+a.os||
-     d.reservedMicroUsd>RECEPTION_CEILINGS.total||Number(row.reserved_micro_usd)!==d.reservedMicroUsd||
+     d.reservedMicroUsd>(p.demonstration?DEMONSTRATION_MAXIMUM_MICRO_USD:RECEPTION_CEILINGS.total)||Number(row.reserved_micro_usd)!==d.reservedMicroUsd||
      Number(row.live_reserved_micro_usd)!==a.live||Number(row.os_reserved_micro_usd)!==a.os)fail('CORRUPT_LEDGER');
   for(const channel of ['live','os'] as const){
     const active=channel==='live'?p:p.os;
     const entries=d.entries.filter(e=>e.channel===channel);
-    if(entries.length>active.messageDigests.length*2||
+    if(entries.length>active.messageDigests.length*(channel==='os'&&p.demonstration?3:2)||
        (channel==='os'&&entries.some(e=>e.phase==='composition'&&e.maxOutput>3200)))fail('CORRUPT_LEDGER');
     validateReceptionLedger({...d,entries,reservedMicroUsd:a[channel]},
       {...p,...active,ceilingMicroUsd:RECEPTION_CEILINGS[channel]},row.policy_digest);
@@ -53,6 +64,7 @@ function readLedger(row:Row,p:CommonReceptionPolicy):ReceptionLedger{
 /** Explicit approved initialization only. INSERT collisions are never overwritten. */
 export async function initializePostgresReceptionBudget(p:CommonReceptionPolicy,query:RegistryQuery=sql){
   validateCommonPolicy(p,p.runId);
+  await demonstrationSchema(p,query);
   const raw=JSON.stringify(p),pd=budgetDigest(raw);
   const ledger=JSON.stringify({runId:p.runId,policyDigest:pd,reservedMicroUsd:0,entries:[],closed:null});
   await query`/* reception-budget:init */ INSERT INTO clara_openai_reception_budget
@@ -68,6 +80,7 @@ export async function loadPostgresReceptionBudget(runId:string,query:RegistryQue
   if(row.run_id!==runId||typeof row.policy_text!=='string'||budgetDigest(row.policy_text)!==row.policy_digest)fail('POLICY');
   const policy=JSON.parse(row.policy_text) as CommonReceptionPolicy;
   validateCommonPolicy(policy,runId);
+  await demonstrationSchema(policy,query);
   if(row.authorization_ref!==policy.authorizationRef)fail('POLICY');
   if(row.lock_owner!==null)fail('BUSY_OR_INTERRUPTED');
   const data=readLedger(row,policy),owner=randomUUID();

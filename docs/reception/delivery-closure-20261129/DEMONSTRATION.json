@@ -1,0 +1,70 @@
+{
+  "schema": "clara.delivery.demonstration.v1",
+  "authorized": false,
+  "replacesConsumedSixTurnCampaign": false,
+  "mustNotDispatchOldSixTurnPhaseA": true,
+  "sourceAssets": {
+    "technicalSheet": {
+      "livePath": "docs/reception/native-orchestration-20261118/proofs/source-synthetique.pdf",
+      "sha256": "ff5f6416203a352bb8fb212043c009e9ed7f98aae79e101cfd84ba444218a01a",
+      "syntheticOnly": true,
+      "alreadyExisting": true
+    },
+    "stagePlan": {
+      "livePath": "docs/reception/structured-collaboration-20261118/proofs/canonical-plan.pdf",
+      "sha256": "87cd5ad5e396866e840645ffd2318c1fb4d0a8a5ae10de025d05332b6b00f1ba",
+      "syntheticOnly": true,
+      "alreadyExisting": true
+    }
+  },
+  "turns": [
+    {
+      "channel": "os",
+      "number": 1,
+      "expectedRead": "github.repository.read",
+      "message": "Consulte dans GitHub les informations du dépôt gildaspro5613-code/clara-os-recovery. Indique sa visibilité et sa branche principale, sans rien modifier."
+    },
+    {
+      "channel": "os",
+      "number": 2,
+      "expectedRead": "github.branch.list",
+      "message": "Liste avec GitHub les branches du dépôt gildaspro5613-code/clara-os-recovery. Indique laquelle conserve le candidat de travail. Ne crée ni branche ni pull request."
+    },
+    {
+      "channel": "live",
+      "number": 1,
+      "message": "À partir de la fiche technique et du plan synthétiques joints, relève les dimensions avec leurs sources, consulte le Stage Model autorisé et propose deux variantes lumière pour douze interprètes. Explique les conséquences pour le son, la vidéo, la structure et la production. Distingue faits, hypothèses et validations nécessaires. Prépare uniquement des propositions : ne crée, ne modifie et ne sauvegarde aucun modèle ou travail métier."
+    },
+    {
+      "channel": "live",
+      "number": 2,
+      "message": "Conservons la variante la plus simple à monter. Privilégie les latéraux et réduis les changements de configuration. Reprends nos contraintes, choisis les opérations natives réellement disponibles et fournis une proposition structurée avec les livrables préparables et les validations humaines nécessaires. Ne prétends pas avoir exécuté ou sauvegardé ces opérations."
+    }
+  ],
+  "maxProviderGenerations": 10,
+  "maxOfficialCounterRequests": 10,
+  "automaticRetries": 0,
+  "businessOperationsMaximum": 0,
+  "physicalCommandsMaximum": 0,
+  "receiptsRequired": [
+    "native OS user identity and session, distinct from Live product token",
+    "two current READ grants and append-only native before/after audits",
+    "actual two distinct selected capability IDs, inputs digest and verified result",
+    "real responses, model, actual token usage and timing",
+    "Live project/preparation/session/source/revision bindings",
+    "canonical Stage READ identity and revision, no mutation",
+    "structured proposals and unchanged business fingerprint",
+    "persistent new budget record, no old record update",
+    "cleanup and test Neon idle"
+  ],
+  "stops": [
+    "missing native session or test-only bindings",
+    "missing migration032 Builder functions/grants; never auto-apply them",
+    "SQL034 fingerprint not received",
+    "first uncertain/error result",
+    "input count above 12000 or unknown prices",
+    "any unapproved write or hosted tool"
+  ],
+  "executionReadiness": "BLOCKED: native OS/Builder session and test grants not attested; 034 prepared only. Existing six-turn workflow is not a launcher for this scenario.",
+  "continuityScope": "two native OS turns, two turns in the same Live project session; no claim of automatic OS-to-Live handoff"
+}

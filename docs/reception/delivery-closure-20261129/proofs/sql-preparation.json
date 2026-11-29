@@ -1,0 +1,16 @@
+{
+  "migration033Sha256": "03e2b56c58ace0d4c7f38f27758ab3e5976fe2fbfc4296cfef44bb053a01af2c",
+  "expected033FunctionBodySha256": "5d4ff56e63e826217c0b07d39c0709130e8047e9057d0bbd9774a28dac7b6890",
+  "prepared034FunctionBodySha256": "89754c96e45269b210e4bd1d1f0b2d1d62b6e8a243837e9e63de7e742a27ccad",
+  "applied": false,
+  "dataStatements": false,
+  "roleChanges": false,
+  "allowedNewPhase": "connector_selection: OS only, max_output_tokens=350",
+  "schemaAdmission": "exact pg_proc prosrc digest required before initialization or transport",
+  "legacyBudgetCeilingsUsd": [
+    "3.00",
+    "2.10",
+    "0.90"
+  ],
+  "demonstrationApiBoundUsd": "1.395900"
+}

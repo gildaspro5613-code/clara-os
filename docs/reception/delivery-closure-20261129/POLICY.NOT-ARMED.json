@@ -1,0 +1,34 @@
+{
+  "runId": "NOT_AUTHORIZED_DELIVERY_DEMONSTRATION",
+  "scopeDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "messageDigests": [
+    "5be445df3328a368ac5e0526198825e06e0e233018c42b76ef66a342f924a78f",
+    "75b3bbd1e12e905afcde2f0dfd699a6e38030809d40376c70a3ebeaf70d4c56b"
+  ],
+  "authorized": false,
+  "authorizationRef": "DISTINCT_OWNER_GO_REQUIRED",
+  "tariffVerified": false,
+  "tariffEvidenceDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "expiresAt": "2000-01-01T00:00:00Z",
+  "model": "gpt-5.5",
+  "inputMicroUsd": 5,
+  "outputMicroUsd": 30,
+  "countMicroUsd": 0,
+  "markupBps": 11000,
+  "maxInputTokens": 12000,
+  "ceilingMicroUsd": 3000000,
+  "os": {
+    "scopeDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "messageDigests": [
+      "979319dfe4ba6344bb71e87130f23dec527eedfd1550e33c41eddf22b1d75c95",
+      "990dddac9a35cf1fb7de2f6d6bf7b3a91232f02a1146011bd0876a338b4bdbe3"
+    ]
+  },
+  "demonstration": {
+    "schema": "clara.delivery-demonstration.v1",
+    "readCapabilities": [
+      "github.repository.read",
+      "github.branch.list"
+    ]
+  }
+}

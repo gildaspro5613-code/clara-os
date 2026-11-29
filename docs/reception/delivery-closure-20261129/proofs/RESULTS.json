@@ -1,0 +1,20 @@
+{
+  "postgres-profile.log": {
+    "pass": 25,
+    "fail": 0,
+    "networkAttempts": 0,
+    "sha256": "55d4a62fe3e4874070199cfec4ec1ec7eaada487f1d924b11bcc3e301565caa0"
+  },
+  "file-profile-verified.log": {
+    "pass": 23,
+    "fail": 0,
+    "networkAttempts": 0,
+    "sha256": "5d0e8f477ac6846d0a8eb7f305d31965ce9ffe2014804ef45a81873b60e95031"
+  },
+  "typescriptFinalExit": 0,
+  "sqlPlpgsqlGrammar": "PASS",
+  "newCases": 8,
+  "existing151Rerun": false,
+  "realProviderCalls": 0,
+  "realPostgresContact": false
+}

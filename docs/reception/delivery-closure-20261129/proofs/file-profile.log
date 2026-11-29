@@ -1,0 +1,58 @@
+✔ real engine + installed SDK: final full input counted, fsynced reservation, exact request sent (39.51168ms)
+✔ unreceived policy refuses before any network: {"authorized":false} (1.751088ms)
+✔ unreceived policy refuses before any network: {"tariffVerified":false} (1.16628ms)
+✔ unreceived policy refuses before any network: {"expiresAt":"2000-01-01"} (1.002517ms)
+✔ unreceived policy refuses before any network: {"model":"unknown"} (0.951832ms)
+✔ unreceived policy refuses before any network: {"ceilingMicroUsd":4000000} (1.819439ms)
+✔ unplanned generation refuses before any network: {"model":"gpt-5.5-pro"} (0.876631ms)
+✔ unplanned generation refuses before any network: {"tools":[{"type":"function","name":"tool","description":"forbidden","parameters":{}}]} (0.891032ms)
+✔ unplanned generation refuses before any network: {"previousResponseId":"resp_not_countable"} (0.99093ms)
+✔ unplanned generation refuses before any network: {"outputProfile":"document_analysis"} (1355.96831ms)
+✔ real SDK retry after 503 is blocked at transport, reserves once and closes persistently (1270.174044ms)
+✔ timeout or lost connection never releases the maximum reservation (1.784029ms)
+✔ input too large and incomplete result are rejected; no usable partial reply (2.602755ms)
+✔ provider partial output never becomes a successful engine result (1.910217ms)
+✔ six scoped pairs preserve actual 5200-token Production output; thirteenth generation is refused (17.719643ms)
+✔ foreign project/session scope and unbound engine call refuse before network (1.920953ms)
+✔ missing or altered ledger never resets the budget (1.561739ms)
+✔ partial reception activation refuses before SDK emission: CLARA_OPENAI_RECEPTION_POLICY (0.611227ms)
+✔ partial reception activation refuses before SDK emission: CLARA_OPENAI_RECEPTION_RUN_ID (0.285714ms)
+✖ second process sees completed reservation and cannot replay it (154.998182ms)
+✔ concurrent attempts cannot reserve or submit the same turn twice (2.38365ms)
+✖ SIGKILL during provider emission preserves reservation and blocks restart without replay (5015.585217ms)
+✔ short demonstration cannot downgrade to the file ledger (13.976087ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 21
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7903.112087
+
+✖ failing tests:
+
+test at src/tests/openai-reception-budget.test.ts:2:10769
+✖ second process sees completed reservation and cannot replay it (154.998182ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /REPLAY_REFUSED/. Input:
+
+  ''
+
+      at TestContext.<anonymous> (/workspace/clara-os-reconstruction-20261122/src/tests/openai-reception-budget.test.ts:130:52)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /REPLAY_REFUSED/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at src/tests/openai-reception-budget.test.ts:6:966
+✖ SIGKILL during provider emission preserves reservation and blocks restart without replay (5015.585217ms)
+  Error: child did not reach reserved emission:
+      at Timeout.<anonymous> (/workspace/clara-os-reconstruction-20261122/src/tests/openai-reception-budget.test.ts:154:41)
+      at listOnTimeout (node:internal/timers:635:17)
+      at process.processTimers (node:internal/timers:571:7)
+{"networkAttempts":0}

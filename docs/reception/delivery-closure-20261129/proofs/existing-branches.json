@@ -1,0 +1,14 @@
+{
+  "osSourceTarget": "fix/clara-os-operational-delivery-20261027",
+  "osSourceExpectedHead": "1766735c1c5fdcc3213f66c10255570cacb1410e",
+  "osRecoveryTarget": "archive/os-live-candidate-7959b09-20261123",
+  "liveTarget": "fix/transversal-context-stabilisation-20261117",
+  "liveExpectedHead": "30ff23ad45d7def5259bbd1067538679e1de62a6",
+  "liveDraft": true,
+  "ancestorChecks": {
+    "1766735c1c5fdcc3213f66c10255570cacb1410e": true,
+    "7959b09f57eb5004600bd69229947ee806aef3ad": true
+  },
+  "publicationAuthorized": false,
+  "branchUnlocksPerformed": 0
+}

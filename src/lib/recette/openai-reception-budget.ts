@@ -7,14 +7,15 @@ import {createHash,randomUUID} from 'node:crypto';
 import {closeSync,fsyncSync,mkdirSync,openSync,readFileSync,renameSync,rmdirSync,writeFileSync} from 'node:fs';
 import {dirname,isAbsolute} from 'node:path';
 import type {RegistryQuery} from '@/lib/canonical/registry';
+import {isDeliveryDemonstration,approvedBuilderReadTool,DEMONSTRATION_MAXIMUM_MICRO_USD,type DeliveryDemonstration} from './openai-delivery-demonstration';
 
 export const budgetDigest=(value:string)=>createHash('sha256').update(value).digest('hex');
 export type ReceptionScope={jobId:string;scopeDigest:string;messageDigest:string;channel?:'live'|'os'};
 export type ReceptionPolicy={runId:string;scopeDigest:string;messageDigests:string[];authorized:boolean;
   authorizationRef:string;tariffVerified:boolean;tariffEvidenceDigest:string;expiresAt:string;
   model:'gpt-5.5';inputMicroUsd:5;outputMicroUsd:30;countMicroUsd:0;markupBps:11000;
-  maxInputTokens:12000;ceilingMicroUsd:3000000};
-export type ReceptionEntry={job:string;message:string;phase:'reasoning'|'composition';bodyDigest:string;channel?:'live'|'os';
+  maxInputTokens:12000;ceilingMicroUsd:3000000;demonstration?:DeliveryDemonstration};
+export type ReceptionEntry={job:string;message:string;phase:'reasoning'|'composition'|'connector_selection';bodyDigest:string;channel?:'live'|'os';
   countedInput?:number;reportedInput?:number;reportedOutput?:number;maxOutput:number;reservedMicroUsd:number;state:'counting'|'reserved'|'completed'|'uncertain'};
 export type ReceptionLedger={runId:string;policyDigest:string;reservedMicroUsd:number;entries:ReceptionEntry[];closed:string|null};
 type Entry=ReceptionEntry;
@@ -60,14 +61,16 @@ function policyAt(path:string):{policy:ReceptionPolicy;policyDigest:string}{
 
 /** Shared admission rules, including the original file-backed gate. */
 export function validateReceptionPolicy(p:ReceptionPolicy,runId:string|undefined){
+  if(p.demonstration!==undefined&&!isDeliveryDemonstration(p.demonstration))fail('DEMONSTRATION_POLICY');
   if(p.authorized!==true||typeof p.authorizationRef!=='string'||!p.authorizationRef)fail('NOT_AUTHORIZED');
   if(p.tariffVerified!==true||!digest(p.tariffEvidenceDigest))fail('TARIFF_UNVERIFIED');
   if(typeof p.runId!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(p.runId)||p.runId!==runId)fail('POLICY');
   if(p.model!=='gpt-5.5'||p.inputMicroUsd!==5||p.outputMicroUsd!==30||p.countMicroUsd!==0||p.markupBps!==11000||
      p.maxInputTokens!==12000||p.ceilingMicroUsd!==3000000)fail('POLICY');
   if(!Number.isFinite(Date.parse(p.expiresAt))||Date.parse(p.expiresAt)<=Date.now())fail('EXPIRED');
-  if(!digest(p.scopeDigest)||!Array.isArray(p.messageDigests)||p.messageDigests.length!==6||
-     !p.messageDigests.every(digest)||new Set(p.messageDigests).size!==6)fail('SCOPE_POLICY');
+  const turns=p.demonstration?2:6;
+  if(!digest(p.scopeDigest)||!Array.isArray(p.messageDigests)||p.messageDigests.length!==turns||
+     !p.messageDigests.every(digest)||new Set(p.messageDigests).size!==turns)fail('SCOPE_POLICY');
 }
 
 function ledgerAt(path:string,p:ReceptionPolicy,policyDigest:string):Ledger{
@@ -86,8 +89,9 @@ export function validateReceptionLedger(d:Ledger,p:LedgerPolicy,policyDigest:str
   for(const e of d.entries){
     const identity=e.message+':'+e.phase;
     if(!digest(e.job)||!digest(e.message)||!digest(e.bodyDigest)||!p.messageDigests.includes(e.message)||
-       !['reasoning','composition'].includes(e.phase)||!integer(e.maxOutput)||e.maxOutput<1||
-       e.maxOutput>(e.phase==='reasoning'?1200:5200)||identities.has(identity)||
+       !['reasoning','composition','connector_selection'].includes(e.phase)||
+       (e.phase==='connector_selection'&&(!p.demonstration||e.channel!=='os'))||!integer(e.maxOutput)||e.maxOutput<1||
+       e.maxOutput>(e.phase==='connector_selection'?350:e.phase==='reasoning'?1200:5200)||identities.has(identity)||
        e.reservedMicroUsd!==Math.ceil((p.maxInputTokens*p.inputMicroUsd+e.maxOutput*p.outputMicroUsd)*p.markupBps/10000)+p.countMicroUsd||
        (e.state==='completed'&&(!integer(e.countedInput)||e.countedInput>p.maxInputTokens||
          !integer(e.reportedInput)||e.reportedInput>p.maxInputTokens||!integer(e.reportedOutput)||e.reportedOutput>e.maxOutput)))fail('CORRUPT_LEDGER');
@@ -110,6 +114,7 @@ export function openAIReceptionOptions(profile?:string,query?:RegistryQuery):{fe
     const pg=path==='postgres'?(await import('./openai-reception-budget-postgres')).loadPostgresReceptionBudget:null;
     const store=pg?await pg(run,query):null;
     const {policy:p,policyDigest}=store??policyAt(path);
+    if(p.demonstration&&!store)fail('DEMONSTRATION_REQUIRES_POSTGRES');
     const scope=inherited;
     const channel=scope?.channel??'live';
     const active=store?store.channelPolicy(channel):channel==='live'?p:null;
@@ -118,12 +123,14 @@ export function openAIReceptionOptions(profile?:string,query?:RegistryQuery):{fe
     if(url.href!=='https://api.openai.com/v1/responses'||init?.method!=='POST'||typeof init.body!=='string')fail('TRANSPORT');
     const body=JSON.parse(init.body) as Record<string,unknown>;
     const allowed=['model','input','instructions','max_output_tokens','metadata','tools','service_tier','reasoning'];
-    const max=profile==='live_production'?5200:profile==='conversation'?3200:profile===undefined?1200:0;
+    const hasTools=Array.isArray(body.tools)&&body.tools.length>0;
+    const selection=hasTools&&p.demonstration!==undefined&&channel==='os'&&profile===undefined&&approvedBuilderReadTool(body.tools);
+    const max=selection?350:profile==='live_production'?5200:profile==='conversation'?3200:profile===undefined?1200:0;
     if(!max||(channel==='os'&&profile==='live_production')||Object.keys(body).some(k=>!allowed.includes(k))||body.model!==p.model||body.service_tier!=='default'||
        typeof body.input!=='string'||(body.instructions!==undefined&&typeof body.instructions!=='string')||
-       (body.tools!==undefined&&(!Array.isArray(body.tools)||body.tools.length))||
+       (body.tools!==undefined&&(!Array.isArray(body.tools)||(body.tools.length>0&&!selection)))||
        !integer(body.max_output_tokens)||body.max_output_tokens<1||body.max_output_tokens>max)fail('REQUEST_POLICY');
-    const phase=profile===undefined?'reasoning':'composition';
+    const phase=selection?'connector_selection':profile===undefined?'reasoning':'composition';
     const file=path+'.ledger',lock=file+'.lock';
     // No stale-lock removal or retry. Interrupted owners require operator review.
     if(store)await store.claim();
@@ -138,7 +145,7 @@ export function openAIReceptionOptions(profile?:string,query?:RegistryQuery):{fe
          ledger.entries.filter(e=>sameChannel(e)&&e.phase===phase).length>=active.messageDigests.length||ledger.entries.length>=(store?18:12))fail('EXTRA_GENERATION');
       const reservation=Math.ceil((p.maxInputTokens*p.inputMicroUsd+Number(body.max_output_tokens)*p.outputMicroUsd)*p.markupBps/10000)+p.countMicroUsd;
       const channelSpent=ledger.entries.filter(sameChannel).reduce((sum,e)=>sum+e.reservedMicroUsd,0);
-      if(ledger.reservedMicroUsd+reservation>p.ceilingMicroUsd||channelSpent+reservation>(store?store.channelCeiling(channel):p.ceilingMicroUsd))fail('CEILING');
+      if(ledger.reservedMicroUsd+reservation>(p.demonstration?DEMONSTRATION_MAXIMUM_MICRO_USD:p.ceilingMicroUsd)||channelSpent+reservation>(store?store.channelCeiling(channel):p.ceilingMicroUsd))fail('CEILING');
       entry={job,message:scope.messageDigest,phase,bodyDigest:budgetDigest(init.body),maxOutput:Number(body.max_output_tokens),
         reservedMicroUsd:reservation,state:'counting',...(store?{channel}:{} )};
       ledger.entries.push(entry);ledger.reservedMicroUsd+=reservation;
