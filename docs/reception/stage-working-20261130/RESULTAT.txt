@@ -1,0 +1,22 @@
+CLARA OS / LIVE — Stage de travail conversationnel — 30 novembre 2026
+
+Base OS : 8d62d6634c03eaff3bc2b7f91d3c73a8cd8a8e53.
+Complément limité au codec de propositions métier existant : stage_working_pose.
+Le contexte signé du parcours natif fournit un catalogue borné d'identités et
+une source liée à l'empreinte du modèle. Une seule variante, 1 à 20 poses
+explicites. Aucune autorité, approbation, sauvegarde canonique ou commande
+matérielle n'est transportée par ce complément.
+
+Pas de changement du moteur fournisseur, du compositeur, des consignes de
+personnalité, de la mémoire, des délégations ou des plafonds budgétaires.
+
+Vérifications nouvelles : 5 assertions du codec exécutées et PASS ; contrôle
+TypeScript strict du codec et de son import natif PASS. Le lanceur node --test
+du sandbox ne détaillait que les fichiers. Les 5 cas ont donc été exécutés
+directement depuis les modules compilés avec TypeScript, sans chargement du
+SDK fournisseur. Aucun test fournisseur réel ni appel OpenAI.
+
+Preuves coordonnées locales : /workspace/clara-stage-working-20261130/
+tests-os-executed.log, typecheck-os-codec.log, OS-CODEC-RECEIPT.json.
+Le manifeste coordonné fournit les deux SHA finaux, bundles et empreintes.
+Commit Git local seulement. Aucune publication, fusion ou livraison.

@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {extractLiveBusinessProposals,liveBusinessProposalInstructions,LIVE_PROPOSAL_MARKER} from '@/lib/brain/live-business-proposals';
+const ref='working-stage:'+'b'.repeat(64);
+const ctx={schema:'clara.live.proposals.v1',projectId:'A',preparationId:'P',sessionId:'S',contextStamp:'a'.repeat(64),sourceRefs:['request',ref],stage:{},stageWorking:{schema:'clara.stage-working.v1',sourceRef:ref,modelDigest:'b'.repeat(64),objects:[{id:'fixture'}],omittedObjects:99}};
+const p={id:'draft',label:'Décaler la rue',rationale:'Préserver la circulation',reservations:['À valider humainement'],sourceRefs:[ref],action:{kind:'stage_working_pose',placements:[{fixtureId:'fixture',position:{x_m:1,y_m:2,z_m:3},rotation:{convention:'clara_intrinsic_zyx_right_handed_degrees_v1',x_deg:0,y_deg:0,z_deg:0}}]}};
+const wire=(x:unknown[])=>'Voici la proposition de travail.\n'+LIVE_PROPOSAL_MARKER+JSON.stringify({proposals:x});
+test('native working pose codec preserves existing envelope and grants no canonical authority',()=>{const r=extractLiveBusinessProposals(wire([p]),ctx);assert.equal(r.valid,true);assert.deepEqual(r.envelope?.binding,ctx);assert.match(liveBusinessProposalInstructions(ctx),/aucune écriture canonique/);});
+for(const defect of ['foreign','approval','missing-source','double'])test('working pose refuses '+defect,()=>{const q=structuredClone(p);if(defect==='foreign')q.action.placements[0].fixtureId='other';if(defect==='approval')(q.action as any).approve=true;if(defect==='missing-source')q.sourceRefs=['request'];assert.equal(extractLiveBusinessProposals(wire(defect==='double'?[q,{...q,id:'other'}]:[q]),ctx).valid,false);});
