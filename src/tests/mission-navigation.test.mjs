@@ -56,3 +56,40 @@ test("lost mission response preserves the session for retry",async()=>{
   await assert.rejects(navigateMission(request,scope,intent,null,id=>saved=id),/network/);
   assert.equal(saved,"native:new-session");
 });
+
+test("binds the selected authorized contact before creating or selecting",async()=>{
+  for(const action of [intent,{action:"selectMission",missionId:"native:existing"}]){
+    const {request,calls}=mock([
+      {body:{success:true,data:{sessionId:"native:new-session"}}},
+      {body:{success:true}},
+      {body:{success:true,mission:{id:"native:mission"}}}
+    ]);
+    await navigateMission(request,scope,action,null,()=>{},"prospect-a");
+    assert.deepEqual(calls,[
+      {action:"createSession",workspaceId:"workspace",clientId:"client",projectId:"project"},
+      {action:"selectAcquisition",submissionId:"prospect-a",expectedSessionId:"native:new-session"},
+      {...action,expectedSessionId:"native:new-session"}
+    ]);
+  }
+});
+test("contact binding failure prevents mission action and preserves retry target",async()=>{
+  const {request,calls}=mock([
+    {body:{success:true,data:{sessionId:"native:new-session"}}},
+    {status:403,body:{success:false,code:"NATIVE_ACQUISITION_DENIED"}}
+  ]);
+  let target;
+  await assert.rejects(navigateMission(request,scope,intent,null,id=>target=id,"prospect-a"),/NATIVE_ACQUISITION_DENIED/);
+  assert.equal(target,"native:new-session");
+  assert.equal(calls.length,2);
+});
+test("reuses an empty contact session and checks binding on retry",async()=>{
+  const {request,calls}=mock([
+    {body:{success:true}},
+    {body:{success:true,mission:{id:"native:mission"}}}
+  ]);
+  await navigateMission(request,scope,intent,"native:prepared",()=>{},"prospect-a");
+  assert.deepEqual(calls,[
+    {action:"selectAcquisition",submissionId:"prospect-a",expectedSessionId:"native:prepared"},
+    {...intent,expectedSessionId:"native:prepared"}
+  ]);
+});
