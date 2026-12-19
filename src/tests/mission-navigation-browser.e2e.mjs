@@ -47,7 +47,7 @@ test('mission creation, lost acknowledgement, selection and session isolation', 
     await page.getByText('La mission n’a pas été confirmée.', {exact:false}).waitFor();
     assert.ok(committedId);
     await page.unroute('**/api/native/runtime');
-    await Promise.all([page.waitForURL(/\/missions#mission-/),create.click()]);
+    await Promise.all([page.waitForURL(/\/missions(?:\?[^#]*)?#mission-/),create.click()]);
     const state=async()=>await (await context.request.get(origin+'/api/native/runtime',{ignoreHTTPSErrors:true})).json();
     let result=await state();
     assert.equal(result.session.mission.id,committedId);
@@ -57,7 +57,7 @@ test('mission creation, lost acknowledgement, selection and session isolation', 
     await page.goto(origin+'/missions');
     await page.getByLabel('Mission autorisée',{exact:true}).selectOption(committedId);
     await Promise.all([
-      page.waitForURL(/\/missions#mission-/),
+      page.waitForURL(/\/missions(?:\?[^#]*)?#mission-/),
       page.getByRole('button',{name:'Reprendre cette mission',exact:true}).click()
     ]);
     result=await state();
