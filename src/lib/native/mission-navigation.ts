@@ -22,7 +22,7 @@ async function command(request: Requester, body: Record<string, unknown>) {
  */
 export async function navigateMission(
   request: Requester, scope: MissionScope, intent: MissionIntent,
-  sessionId: string | null, onSession: (id: string) => void,
+  sessionId: string | null, onSession: (id: string) => void, contactId?: string | null,
 ) {
   if (!scope.workspaceId || !scope.clientId || !scope.projectId) throw new Error("NATIVE_SCOPE_REQUIRED");
   let target = sessionId;
@@ -30,7 +30,11 @@ export async function navigateMission(
     const created = await command(request, { action: "createSession", workspaceId: scope.workspaceId, clientId: scope.clientId, projectId: scope.projectId });
     target = created.data?.sessionId ?? null;
     if (!target) throw new Error("NATIVE_SESSION_UNCONFIRMED");
+    // Record the target before binding the contact so a lost response can be retried.
     onSession(target);
+  }
+  if (contactId) {
+    await command(request, { action: "selectAcquisition", submissionId: contactId, expectedSessionId: target });
   }
   const result = await command(request, { ...intent, expectedSessionId: target });
   if (!result.mission?.id) throw new Error("NATIVE_MISSION_UNCONFIRMED");
