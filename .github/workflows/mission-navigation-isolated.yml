@@ -55,4 +55,4 @@ jobs:
           done
           test "$ready" = true || { tail -c 1500 /tmp/native-app.log; exit 1; }
           NODE_EXTRA_CA_CERTS=/tmp/native-runtime-cert.pem node --test src/tests/mission-navigation-browser.e2e.mjs
-# Browser navigation assertions include the refresh query parameter.
+# Validate accessible mission selector naming.
