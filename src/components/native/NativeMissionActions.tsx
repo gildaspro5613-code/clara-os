@@ -47,8 +47,7 @@ export default function NativeMissionActions() {
       retry.current=null;
       setOpened(id);
       // Reload the server-rendered mission list and open only the confirmed ID.
-      window.location.assign("/missions#mission-"+encodeURIComponent(id));
-      window.location.reload();
+      window.location.assign("/missions?view="+Date.now()+"#mission-"+encodeURIComponent(id));
     } catch (failure) {
       const code=failure instanceof Error?failure.message:"";
       if(code==="NATIVE_EXPLICIT_CONTACT_SELECTION_REQUIRED")
