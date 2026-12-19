@@ -11,6 +11,7 @@ export default function NativeMissionActions() {
   const [scope,setScope] = useState<MissionScope|null>(null);
   const [missions,setMissions] = useState<{id:string;title:string}[]>([]);
   const [contactSession,setContactSession] = useState<string|null>(null);
+  const [contactId,setContactId] = useState<string|null>(null);
   const [loading,setLoading] = useState(true);
   const [busy,setBusy] = useState(false);
   const [title,setTitle] = useState("");
@@ -29,6 +30,7 @@ export default function NativeMissionActions() {
       if(response.ok && body.success && body.permissions?.write && body.data) {
         setScope({workspaceId:body.data.workspaceId,clientId:body.data.clientId,projectId:body.data.projectId}); setMissions(body.missions??[]);
         const session=body.session;
+        setContactId(session?.acquisitionSubmissionId??null);
         if(body.data.sessionId && session?.acquisitionSubmissionId && !session.mission && !session.historyOnly &&
           !session.conversation?.length && !session.brainDashboard && !session.recommendation &&
           !session.sources?.length && !session.documentReferences?.length) setContactSession(body.data.sessionId);
@@ -41,9 +43,9 @@ export default function NativeMissionActions() {
     if(!scope || inFlight.current) return;
     inFlight.current=true; setBusy(true); setError(""); setOpened("");
     const key=JSON.stringify(intent);
-    const previous=retry.current?.intent===key ? retry.current.sessionId : (intent.action==="selectMission"?contactSession:null);
+    const previous=retry.current?.intent===key ? retry.current.sessionId : contactSession;
     try {
-      const id=await navigateMission(fetch,scope,intent,previous,sessionId=>{retry.current={sessionId,intent:key};});
+      const id=await navigateMission(fetch,scope,intent,previous,sessionId=>{retry.current={sessionId,intent:key};},contactId);
       retry.current=null;
       setOpened(id);
       // Reload the server-rendered mission list and open only the confirmed ID.
