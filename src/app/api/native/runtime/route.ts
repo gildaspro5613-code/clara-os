@@ -25,6 +25,10 @@ export async function POST(request:Request){
   }
   return await nativeRequest(request,async()=>{
    const ctx=writableNativeContext();
+   // Guided mission actions must stay bound to the session just created by
+   // the user, even if another tab changes the selection cookie.
+   if((action==='createMission'||action==='selectMission') && body.expectedSessionId!==undefined &&
+      opaque(body.expectedSessionId)!==ctx.scope.sessionId)throw new RegistryError(409,'NATIVE_SESSION_SELECTION_CHANGED');
    const ui=await getTranslations("ui");
    if(action==='associateMissionContact'){
     fields(body,['action','missionId','submissionId','approve']);if(body.approve!==true)throw new RegistryError(400,'NATIVE_CONTACT_APPROVAL_REQUIRED');
@@ -48,8 +52,13 @@ export async function POST(request:Request){
     await new Journal().addEntry(writeActionEntry(ui('communicationPreparedByClara'),resolved.draft.recipient.name));
     return Response.json({success:true,draft:resolved.draft},{headers:{'Cache-Control':'no-store'}});
    }else if(action==='createMission'){
-    fields(body,['action','title','objective']);
+    fields(body,['action','title','objective','expectedSessionId']);
     if(typeof body.title!=='string'||!body.title.trim()||body.title.length>160||typeof body.objective!=='string'||!body.objective.trim()||body.objective.length>4000)throw new RegistryError(400,'INVALID_NATIVE_MISSION');
+    // A retry after a lost response must not create another mission.
+    const bound=ctx.session.mission;
+    if(body.expectedSessionId!==undefined&&bound&&bound.title===body.title.trim()&&bound.objective===body.objective.trim()){
+     return Response.json({success:true,mission:bound},{headers:{'Cache-Control':'no-store'}});
+    }
     const existing=ctx.session.acquisitionSubmissionId?[...ctx.missions.values()].find(m=>m.acquisitionSubmissionId===ctx.session.acquisitionSubmissionId):undefined;
     if(existing){ctx.session.mission=existing;return Response.json({success:true,mission:existing},{headers:{'Cache-Control':'no-store'}});}
     if(ctx.session.mission||ctx.session.conversation.length||ctx.session.brainDashboard)throw new RegistryError(409,'NATIVE_THREAD_MISSION_BOUND');
@@ -57,7 +66,7 @@ export async function POST(request:Request){
     nativeMission(mission);ctx.session.mission=mission;ctx.session.updatedAt=new Date();
     await new Journal().addEntry(writeActionEntry(ui("nativeCreateMission"),mission.title));
    }else if(action==='selectMission'){
-    fields(body,['action','missionId']);const mission=ctx.missions.get(opaque(body.missionId));
+    fields(body,['action','missionId','expectedSessionId']);const mission=ctx.missions.get(opaque(body.missionId));
     if(!mission)throw new RegistryError(403,'NATIVE_SCOPE_DENIED');
     if(mission.acquisitionSubmissionId!==ctx.session.acquisitionSubmissionId)throw new RegistryError(409,'NATIVE_EXPLICIT_CONTACT_SELECTION_REQUIRED');
     if(ctx.session.mission?.id===mission.id)return Response.json({success:true,mission},{headers:{'Cache-Control':'no-store'}});
