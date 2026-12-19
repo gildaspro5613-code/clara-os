@@ -71,7 +71,7 @@ export default function NativeMissionActions() {
           <button className={button} disabled={busy||!title.trim()||!objective.trim()}>{t("nativeCreateMission")}</button>
         </form>
         {missions.length>0&&<div className="mt-6 grid gap-3">
-          <label className="grid gap-1">{t("nativeMissionSelection")}<select className={input} value={missionId} onChange={e=>setMissionId(e.target.value)}>
+          <label className="grid gap-1">{t("nativeMissionSelection")}<select aria-label={t("nativeMissionSelection")} className={input} value={missionId} onChange={e=>setMissionId(e.target.value)}>
             <option value="">{t("choose")}</option>{missions.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}
           </select></label>
           <button type="button" className={button} disabled={busy||!missionId} onClick={()=>void submit({action:"selectMission",missionId})}>{t("nativeOpenMission")}</button>
