@@ -14,7 +14,7 @@ test('mission creation, lost acknowledgement, selection and session isolation', 
   const pin = createHash('sha256').update(new X509Certificate(readFileSync('/tmp/native-runtime-cert.pem')).publicKey.export({type:'spki',format:'der'})).digest('base64');
   const browser = await chromium.launch({headless:true,args:['--no-sandbox','--ignore-certificate-errors-spki-list='+pin]});
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ignoreHTTPSErrors:true});
     await context.addCookies([
       {name:'clara_auth_session',value:'E'.repeat(43),url:origin},
       {name:'NEXT_LOCALE',value:'fr',url:origin},
@@ -38,13 +38,13 @@ test('mission creation, lost acknowledgement, selection and session isolation', 
     await page.route('**/api/native/runtime',async route => {
       const req=route.request();
       if(req.method()!=='POST' || req.postDataJSON()?.action!=='createMission') return route.continue();
-      const response=await route.fetch();
+      const response=await route.fetch({ignoreHTTPSErrors:true});
       assert.equal(response.status(),200);
       committedId=(await response.json()).mission.id;
       await route.abort('failed');
     });
     await create.click();
-    await page.getByRole('alert').waitFor();
+    await page.getByText('La mission n’a pas été confirmée.', {exact:false}).waitFor();
     assert.ok(committedId);
     await page.unroute('**/api/native/runtime');
     await Promise.all([page.waitForURL(/\/missions#mission-/),create.click()]);
