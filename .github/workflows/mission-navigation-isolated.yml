@@ -1,0 +1,57 @@
+name: Mission navigation isolated validation
+on:
+  push:
+    branches: [fix/native-mission-actions-20261219]
+    paths: ['.github/workflows/mission-navigation-isolated.yml']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Unit tests and full production-mode build
+        run: |
+          node --experimental-strip-types --test src/tests/mission-navigation.test.mjs
+          npx tsc --noEmit --pretty false
+          npm run build
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser test against isolated local authority
+        run: |
+          set -euo pipefail
+          export NATIVE_TEST_DATABASE="native_browser_$(node -e 'process.stdout.write(require("crypto").randomUUID().replaceAll("-",""))')"
+          export DOCUMENTS_E2E_ORIGIN=https://127.0.0.1:3060
+          cleanup() {
+            if [ -n "${proxy_pid:-}" ]; then kill "$proxy_pid" 2>/dev/null || true; fi
+            if [ -n "${app_pid:-}" ]; then kill "$app_pid" 2>/dev/null || true; fi
+            docker rm -f clara-canonical-test-postgres >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker run --detach --name clara-canonical-test-postgres -e POSTGRES_PASSWORD=synthetic-test-only postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+          for i in $(seq 1 30); do
+            if docker exec clara-canonical-test-postgres pg_isready -U postgres --quiet; then break; fi
+            sleep 1
+          done
+          docker exec clara-canonical-test-postgres pg_isready -U postgres --quiet
+          node --import tsx src/tests/helpers/native-runtime-browser-fixture.mts "$NATIVE_TEST_DATABASE"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/native-runtime-key.pem -out /tmp/native-runtime-cert.pem -subj /CN=localhost -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -days 1 >/tmp/native-tls-generation.log 2>&1
+          DATABASE_URL=postgresql://synthetic:synthetic@documents-e2e.invalid/synthetic ELEVENLABS_API_KEY=synthetic-voice-test-only ELEVENLABS_VOICE_ID=synthetic-voice OPENAI_API_KEY=synthetic-test-only CLARA_AUTH_APP_ORIGIN=https://127.0.0.1:3060 GOOGLE_CLIENT_ID=synthetic-google-client GOOGLE_CLIENT_SECRET=synthetic-google-secret GOOGLE_REDIRECT_URI=https://127.0.0.1:3060/api/connections/google/callback CLARA_CREDENTIALS_ENCRYPTION_KEY=CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk= NODE_OPTIONS="--import=$PWD/src/tests/helpers/native-runtime-browser-preload.mjs" node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3058 >/tmp/native-app.log 2>&1 &
+          app_pid=$!
+          node src/tests/helpers/native-runtime-tls-proxy.mjs >/tmp/native-tls-proxy.log 2>&1 &
+          proxy_pid=$!
+          ready=false
+          for i in $(seq 1 60); do
+            if curl --cacert /tmp/native-runtime-cert.pem --fail --silent https://127.0.0.1:3060/clara >/dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true || { tail -c 1500 /tmp/native-app.log; exit 1; }
+          NODE_EXTRA_CA_CERTS=/tmp/native-runtime-cert.pem node --test src/tests/mission-navigation-browser.e2e.mjs
