@@ -27,14 +27,14 @@ export async function POST(request:Request){
    const ctx=writableNativeContext();
    // Guided mission actions must stay bound to the session just created by
    // the user, even if another tab changes the selection cookie.
-   if((action==='createMission'||action==='selectMission') && body.expectedSessionId!==undefined &&
+   if((action==='createMission'||action==='selectMission'||action==='selectAcquisition') && body.expectedSessionId!==undefined &&
       opaque(body.expectedSessionId)!==ctx.scope.sessionId)throw new RegistryError(409,'NATIVE_SESSION_SELECTION_CHANGED');
    const ui=await getTranslations("ui");
    if(action==='associateMissionContact'){
     fields(body,['action','missionId','submissionId','approve']);if(body.approve!==true)throw new RegistryError(400,'NATIVE_CONTACT_APPROVAL_REQUIRED');
     return Response.json(await associateNativeMissionContact(opaque(body.missionId),opaque(body.submissionId)),{headers:{'Cache-Control':'no-store'}});
    }else if(action==='selectAcquisition'){
-    fields(body,['action','submissionId']);const submissionId=opaque(body.submissionId);
+    fields(body,['action','submissionId','expectedSessionId']);const submissionId=opaque(body.submissionId);
     if(!ctx.acquisitions.has(submissionId))throw new RegistryError(403,'NATIVE_ACQUISITION_DENIED');
     if(ctx.session.acquisitionSubmissionId&&ctx.session.acquisitionSubmissionId!==submissionId)throw new RegistryError(409,'NATIVE_NEW_SESSION_REQUIRED');
     if(!ctx.session.acquisitionSubmissionId&&ctx.session.mission){
